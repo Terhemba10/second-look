@@ -11,7 +11,9 @@ afterAll(() => db.close());
 beforeEach(async () => { await db.query('DELETE FROM rate'); });
 
 const quiet: Analyzer = async () => ({ transcript: [], findings: [] });
-const consented = { ...SAMPLES[0].input, aiConsent: true };
+// The rules are unsure about this one, so it is what reaches the AI.
+const unsure = { chatText: 'Sam: I have been thinking about you all day, my darling.\nMe: That is sweet.\nSam: I am a bit short this month. Could you help me out a little?', facts: { metInPerson: 'no' } };
+const consented = { ...unsure, aiConsent: true };
 const aiApp = (extra: Parameters<typeof testApp>[1] = {}) => {
   const analyzer = vi.fn(quiet);
   return { analyzer, ...testApp(db, { analyzer, aiDailyLimit: 3, aiGlobalCap: 100, trustProxy: true, ...extra }) };
@@ -26,7 +28,7 @@ describe('the five sample cases', () => {
     const results = [];
     for (const s of SAMPLES) results.push(await check(call, '10.1.0.1', { ...s.input, aiConsent }));
     expect(results.map((r) => r.level)).toEqual(expected);
-    expect(results.every((r) => r.usedAI === aiConsent)).toBe(true);
+    expect(results.every((r) => r.usedAI === false)).toBe(true); // all five are clear to the rules
   });
 });
 
@@ -34,22 +36,22 @@ describe('the AI layer', () => {
   it('is skipped, with the rules still working, when there is no Gemini key', async () => {
     const { call } = testApp(db);
     const r = await check(call);
-    expect(r).toMatchObject({ level: 'stop', usedAI: false, ai: { state: 'off' } });
+    expect(r).toMatchObject({ level: 'partial', usedAI: false, ai: { state: 'off' } });
     expect(r.fallbackReason).toMatch(/not available/);
   });
 
   it('is never called without consent', async () => {
     const { call, analyzer } = aiApp();
-    const r = await check(call, '10.0.0.1', SAMPLES[0].input);
+    const r = await check(call, '10.0.0.1', unsure);
     expect(analyzer).not.toHaveBeenCalled();
-    expect(r).toMatchObject({ usedAI: false, level: 'stop', ai: { state: 'ready', left: 3 } });
+    expect(r).toMatchObject({ usedAI: false, level: 'partial', ai: { state: 'ready', left: 3 } });
   });
 
   it('counts down and stops at the daily allowance', async () => {
     const { call, analyzer } = aiApp();
     for (const left of [2, 1, 0]) expect((await check(call)).ai.left).toBe(left);
     const r = await check(call);
-    expect(r).toMatchObject({ usedAI: false, level: 'stop', ai: { state: 'used_up', left: 0 } });
+    expect(r).toMatchObject({ usedAI: false, level: 'partial', ai: { state: 'used_up', left: 0 } });
     expect(r.fallbackReason).toMatch(/midnight UTC/);
     expect(analyzer).toHaveBeenCalledTimes(3);
     expect((await check(call, '10.0.0.2')).usedAI).toBe(true); // someone else is not affected
@@ -81,13 +83,13 @@ describe('the AI layer', () => {
 
   it('does not count a failed AI call', async () => {
     const { call } = testApp(db, { analyzer: async () => { throw new Error('The AI service is busy'); }, trustProxy: true });
-    expect(await check(call)).toMatchObject({ usedAI: false, level: 'stop', ai: { left: 3 } });
+    expect(await check(call)).toMatchObject({ usedAI: false, level: 'partial', ai: { left: 3 } });
   });
 
   it('is off where Google allows only its paid service', async () => {
     const { call, analyzer } = aiApp();
     const r = await check(call, '10.0.0.1', consented, 'GB');
-    expect(r).toMatchObject({ level: 'stop', usedAI: false, ai: { state: 'region' } });
+    expect(r).toMatchObject({ level: 'partial', usedAI: false, ai: { state: 'region' } });
     expect(analyzer).not.toHaveBeenCalled();
   });
 });
@@ -117,7 +119,7 @@ describe('without a database or secret', () => {
   const broken = createDb(undefined, () => {});
   it('still checks a chat, and says saving is unavailable', async () => {
     const { call } = testApp(broken, { analyzer: quiet });
-    expect(await check(call)).toMatchObject({ level: 'stop', usedAI: false, ai: { state: 'off' } });
+    expect(await check(call)).toMatchObject({ level: 'partial', usedAI: false, ai: { state: 'off' } });
     expect((await (await call('/status')).json()).saving).toBe(false);
     for (const res of [await call('/auth/request', 'POST', { email: 'a@example.com' }), await call('/cases', 'POST', { name: 'x', level: 'low', flags: [] })]) {
       expect(res.status).toBe(503);

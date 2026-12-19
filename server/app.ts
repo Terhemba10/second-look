@@ -8,11 +8,11 @@ import { z } from 'zod';
 import { FLAG_BY_ID } from '../shared/flags.js';
 import { maskSecrets } from '../shared/mask.js';
 import type { Analyzer } from './ai.js';
-import { runCheck } from './check.js';
+import { assess, runCheck } from './check.js';
 import { DbUnavailable, type Db } from './db.js';
 import { reminderText, type Mailer } from './mail.js';
 import { research } from './research.js';
-import type { AiStatus } from '../shared/types.js';
+import type { Blocked, AiStatus } from '../shared/types.js';
 
 export interface Deps {
   db: Db;
@@ -67,12 +67,13 @@ export const CheckSchema = z.object({
   funding: z.array(Funding).max(8).default([]),
   payments: z.array(PaymentSchema).max(500).optional(),
   aiConsent: z.boolean().default(false),
+  imageConsent: z.boolean().default(false),
 });
 
 const CaseSchema = z.object({
   name: str(60),
   platform: optional(40),
-  level: z.enum(['low', 'caution', 'stop']),
+  level: z.enum(['low', 'caution', 'stop', 'partial', 'unchecked']),
   flags: z.array(z.object({ id: str(40), quotes: z.array(str(220)).max(2) })).max(40),
   chatText: optional(40_000),
   payments: z.array(PaymentSchema).max(500).default([]),
@@ -80,7 +81,7 @@ const CaseSchema = z.object({
 
 const ShareSchema = z.object({
   personName: optional(60),
-  level: z.enum(['low', 'caution', 'stop']),
+  level: z.enum(['low', 'caution', 'stop', 'partial', 'unchecked']),
   flags: z.array(z.object({ id: str(40), quotes: z.array(str(220)).max(2).default([]) })).max(40),
 });
 
@@ -286,24 +287,26 @@ export function createApp(deps: Deps) {
     for (const img of input.images ?? []) {
       if (!isSmallJpeg(Buffer.from(img.data, 'base64'))) fail(400, 'I couldn’t open that picture. Please take a new screenshot of the chat and try again.');
     }
-    let reason: string | undefined;
+    // The AI is asked only when the rules are unsure, and only with permission.
+    let reason: { code: Blocked; text: string } | undefined;
     let reserved: { key: string }[] | null = null;
-    if (aiConsent && (input.chatText.trim() || input.images?.length)) {
+    if (assess(input).needsAI) {
+      const agreed = aiConsent || (input.imageConsent && !!input.images?.length);
       let { state } = await aiStatus(c, user);
-      if (state === 'ready') {
+      if (state === 'ready' && agreed) {
         reserved = await reserve(c, user);
         if (!reserved) state = (await aiStatus(c, user)).state;
       }
       if (!reserved) {
-        reason = state === 'region' ? 'The AI check is not available in your country'
-          : state === 'used_up' ? 'You have used today’s AI checks. They come back at midnight UTC'
-          : state === 'off' ? 'The AI check is not available right now'
-          : 'Today’s AI checks for everyone are used up. Please try again tomorrow';
+        reason = state === 'region' ? { code: 'region', text: 'The AI check is not available in your country' }
+          : state === 'used_up' ? { code: 'used_up', text: 'You have used today’s AI checks. They come back at midnight UTC' }
+          : state === 'off' ? { code: 'unavailable', text: 'The AI check is not available right now' }
+          : state === 'busy_today' ? { code: 'used_up', text: 'Today’s AI checks for everyone are used up' }
+          : { code: 'not_agreed', text: 'You have not agreed to the AI check' };
       }
     }
-    const result = await runCheck(input, reserved ? analyzer : null); // without consent nothing leaves this server
+    const result = await runCheck(input, reserved ? analyzer : null, reason); // without consent nothing leaves this server
     if (reserved && !result.usedAI) await giveBack(reserved); // a failed AI call does not count
-    if (reason) result.fallbackReason = reason;
     result.ai = await aiStatus(c, user);
     return c.json(result); // nothing about the chat is stored
   });

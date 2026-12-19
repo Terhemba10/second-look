@@ -13,3 +13,6 @@ dist/
 
 # test downloads
 *.pdf
+
+# copied from node_modules before each build
+public/tesseract/

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { nextSteps, questions, whyCommon } from '../../shared/advice';
 import { CORE_RULE } from '../../shared/flags';
 import { FACE_SWAP_WARNING, REAL_WORLD_TESTS, showsDistress } from '../../shared/links';
 import type { CheckInput, CheckResult, FlagHit, ResearchItem } from '../../shared/types';
@@ -164,7 +165,20 @@ export function Result() {
   const distress = showsDistress(result.messages.filter((m) => m.from === 'me').map((m) => m.text).join(' '));
   const payments = draft.payments ?? [];
   const caseData = caseFrom(draft, result, keepChat);
-  const share = <Button variant={result.level === 'stop' ? 'primary' : 'secondary'} onClick={() => setSharing(true)}>Share this with someone I trust</Button>;
+  const incomplete = result.level === 'partial' || result.level === 'unchecked';
+  const nextStep = !incomplete ? ''
+    : result.reason === 'used_up' ? 'Try again tomorrow.'
+    : result.reason === 'not_agreed' ? 'For a fuller check, tick the AI box further down.'
+    : result.reason === 'unavailable' ? 'Try again a little later.'
+    : draft.ocrFailed || result.level === 'unchecked' ? 'Paste the words of the chat for a fuller check.'
+    : 'Paste more of the chat for a fuller check.';
+  const why = result.level === 'unchecked' ? '' : whyCommon(result.flags);
+  const how = result.usedAI
+    ? `Checked by our rules and a Google AI.${result.ai ? ` AI checks left today: ${result.ai.left} of ${result.ai.limit}.` : ''}`
+    : draft.fromPictures ? 'Read on your device and checked by our rules.' : 'Checked by our rules.';
+  const download = async () => {
+    try { await (await import('../lib/pdf')).downloadReport(caseData); setError(''); } catch { setError('I could not make the PDF. Please try again.'); }
+  };
 
   return (
     <div className="stack-lg">
@@ -172,64 +186,80 @@ export function Result() {
         {sample && <p className="small muted">Sample case: {sample}. Everyone in it is made up.</p>}
         <StatusBanner level={result.level} />
         {distress && <CrisisNote />}
+        {incomplete && (
+          <Note warn>
+            {result.soFar && <p><strong>So far: {result.soFar === 'low' ? 'no common warning signs' : 'some things worth checking'}.</strong> I am {result.confidence === 'low' ? 'not at all sure' : 'only partly sure'}, because {result.confidence === 'low' ? 'there is very little to go on' : 'the story is not clear to my rules'}.</p>}
+            {result.fallbackReason && <p>The extra AI check did not run: {result.fallbackReason}.</p>}
+            <p><strong>Next: </strong>{nextStep}</p>
+          </Note>
+        )}
+        {draft.ocrFailed && !result.usedAI && <Note warn><p>I could not read one or more of your pictures.</p></Note>}
         {result.masked.length > 0 && <Note warn><p>I hid a {result.masked.join(' and a ')} before checking.</p></Note>}
         {result.notes.map((n) => <Note key={n}><p>{n}</p></Note>)}
-        <p className="small muted">
-          {result.usedAI
-            ? `The built-in rules and the AI both looked at this.${result.ai ? ` AI checks left today: ${result.ai.left} of ${result.ai.limit}.` : ''}`
-            : `This check used the built-in rules only, without AI.${result.fallbackReason ? ` ${result.fallbackReason}.` : ''}`}
-        </p>
       </div>
 
-      <section className="stack" aria-labelledby="why">
-        <h2 id="why">{top.length ? 'What I noticed' : 'What I looked for'}</h2>
-        {top.length ? <ul className="stack plain">{top.map((f) => <Reason key={f.id} flag={f} />)}</ul>
-          : <p>Requests for gift cards, crypto, secret or urgent payments, frozen-card stories and other common patterns. None showed up.</p>}
-        {rest.length > 0 && (
-          <details>
-            <summary>Show {rest.length} more warning {rest.length === 1 ? 'sign' : 'signs'}</summary>
-            <ul className="stack plain">{rest.map((f) => <Reason key={f.id} flag={f} />)}</ul>
-          </details>
-        )}
-        {result.messages.length > 0 && (
-          <details className="card">
-            <summary>See the warning signs in the conversation</summary>
-            <p className="small muted">Highlighted messages matched something above.</p>
-            <ul className="chat" tabIndex={0} aria-label="Conversation">
-              {result.messages.map((m, i) => {
-                const flagged = m.from !== 'me' && quotes.some((q) => m.text.includes(q));
-                return (
-                  <li key={i} className={`${m.from === 'me' ? 'me' : ''} ${flagged ? 'flagged' : ''}`}>
-                    <strong>{m.from === 'me' ? 'You' : (m.name ?? 'Them')}:</strong> {m.text}
-                    {flagged && <span className="sr-only"> (warning sign)</span>}
-                  </li>
-                );
-              })}
-            </ul>
-          </details>
-        )}
-        {!result.usedAI && result.messages.length > 0 && <AiAgain input={draft} result={result} />}
-      </section>
+      {result.level !== 'unchecked' && (
+        <section className="stack" aria-labelledby="why">
+          <h2 id="why">{top.length ? 'What I noticed' : 'What I looked for'}</h2>
+          {top.length ? <ul className="stack plain">{top.map((f) => <Reason key={f.id} flag={f} />)}</ul>
+            : <p>Requests for gift cards, crypto, secret or urgent payments, frozen-card stories and other common patterns. None showed up.</p>}
+          {rest.length > 0 && (
+            <details>
+              <summary>Show {rest.length} more warning {rest.length === 1 ? 'sign' : 'signs'}</summary>
+              <ul className="stack plain">{rest.map((f) => <Reason key={f.id} flag={f} />)}</ul>
+            </details>
+          )}
+          {result.messages.length > 0 && (
+            <details className="card">
+              <summary>See the warning signs in the conversation</summary>
+              <p className="small muted">Highlighted messages matched something above.</p>
+              <ul className="chat" tabIndex={0} aria-label="Conversation">
+                {result.messages.map((m, i) => {
+                  const flagged = m.from !== 'me' && quotes.some((q) => m.text.includes(q));
+                  return (
+                    <li key={i} className={`${m.from === 'me' ? 'me' : ''} ${flagged ? 'flagged' : ''}`}>
+                      <strong>{m.from === 'me' ? 'You' : (m.name ?? 'Them')}:</strong> {m.text}
+                      {flagged && <span className="sr-only"> (warning sign)</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          )}
+        </section>
+      )}
+
+      {why && (
+        <section className="stack-sm" aria-labelledby="common">
+          <h2 id="common">Why this pattern is common</h2>
+          <p>{why}</p>
+        </section>
+      )}
 
       <section className="stack" aria-labelledby="next">
         <h2 id="next">What to do now</h2>
         <div className="card">
-          {result.level === 'stop' ? (
-            <ol className="steps">
-              <li><strong>Do not send anything yet. Pause for 24 hours.</strong><a href="#pause">See how to use the pause</a></li>
-              <li><strong>Talk to someone you trust.</strong>{share}</li>
-              <li><strong>If you already sent money, contact your bank right away.</strong><Link to="/after-loss">Get help now</Link></li>
-            </ol>
-          ) : (
-            <>
-              <p>{CORE_RULE}</p>
-              {share}
-            </>
-          )}
+          <ol className="steps">{nextSteps(result.level, result.flags, nextStep).map((s) => <li key={s}>{s}</li>)}</ol>
         </div>
-        {sharing && <SharePanel data={caseData} />}
-        {result.level !== 'low' && <Pause />}
       </section>
+
+      <section className="stack" aria-labelledby="ask">
+        <h2 id="ask">Questions to ask them</h2>
+        <ul className="card">{questions(result.flags).map((q) => <li key={q}>{q}</li>)}</ul>
+      </section>
+
+      <div className="stack">
+        <Button variant={result.level === 'stop' ? 'primary' : 'secondary'} onClick={() => setSharing(true)}>Share with someone I trust</Button>
+        {sharing && <SharePanel data={caseData} />}
+        <Button variant="secondary" onClick={download}>Download my report (PDF)</Button>
+        <Button variant="secondary" onClick={() => document.getElementById('pause')?.scrollIntoView()}>Pause for 24 hours</Button>
+        <ButtonLink variant="secondary" to="/after-loss">I already sent money</ButtonLink>
+        <ErrorNote message={error} />
+        <p className="small muted">{how} This is advice only. I cannot verify who anyone is.</p>
+      </div>
+
+      {result.reason === 'not_agreed' && <AiAgain input={draft} result={result} />}
+      <Pause />
 
       {payments.length > 0 && <Card id="pay" title="Payments so far"><Timeline payments={payments} /></Card>}
 

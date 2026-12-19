@@ -1,7 +1,7 @@
 // Rule-based red-flag checker. Deterministic, so instructions hidden in a chat cannot change it.
 import { FLAGS, FLAG_BY_ID } from './flags.js';
 import { analysePayments, RISKY_FUNDING } from './payments.js';
-import type { CheckInput, FlagHit, Level, Message } from './types.js';
+import type { CheckInput, Confidence, FlagHit, Level, Message } from './types.js';
 
 interface Rule {
   id: string;
@@ -52,15 +52,16 @@ type Source = FlagHit['from'][number];
 export class FlagBag {
   private map = new Map<string, FlagHit>();
 
-  add(id: string, from: Source, quote?: string) {
+  add(id: string, from: Source, quote?: string, phrase?: string) {
     const def = FLAG_BY_ID.get(id);
     if (!def) return;
     let hit = this.map.get(id);
     if (!hit) {
-      hit = { id, severity: def.severity, title: def.title, explain: def.explain, quotes: [], from: [] };
+      hit = { id, severity: def.severity, title: def.title, explain: def.explain, quotes: [], phrases: [], from: [] };
       this.map.set(id, hit);
     }
     if (!hit.from.includes(from)) hit.from.push(from);
+    if (phrase && hit.phrases.length < 2 && !hit.phrases.includes(phrase)) hit.phrases.push(phrase);
     if (quote && hit.quotes.length < 2 && !hit.quotes.includes(quote)) hit.quotes.push(quote);
   }
 
@@ -89,7 +90,7 @@ export function scanMessages(messages: Message[], met: boolean, bag: FlagBag) {
         const hit = re.exec(m.text);
         if (!hit) continue;
         if (rule.negatable && NEGATION.test(m.text.slice(0, hit.index))) continue;
-        bag.add(rule.id, 'chat', snippet(m.text, hit.index));
+        bag.add(rule.id, 'chat', snippet(m.text, hit.index), hit[0].slice(0, 120));
         break;
       }
     }
@@ -120,6 +121,25 @@ export function applyContext(input: CheckInput, bag: FlagBag) {
 export function levelFor(flags: FlagHit[]): Level {
   if (flags.some((f) => f.severity === 'stop')) return 'stop';
   return flags.length ? 'caution' : 'low';
+}
+
+// Signals clear enough that the AI is not needed, on top of every "stop" flag.
+const CLEAR = new Set(['secrecy', 'cant_meet', 'story_type']);
+// Someone asking for something that none of the money rules recognised.
+const ASKING = /\b((can|could|will|would) you\b[^.?!]{0,30}\b(send|lend|help|pay|transfer|spot|cover|loan)\b|(send|lend|loan|pay|transfer|wire) (me|it to me)\b|help me( out)?\b|i(’|'| a)?m (a bit |really |so )?(short|broke|stuck)\b|i need\b[^.?!]{0,30}\b(money|cash|help|£|\$|€))/i;
+
+export const wordCount = (messages: Message[]) =>
+  messages.filter((m) => m.from !== 'me').reduce((n, m) => n + (m.text.match(/\p{L}{2,}/gu)?.length ?? 0), 0);
+
+/** Enough to say anything at all. */
+export const judgeable = (messages: Message[], flags: FlagHit[]) => flags.length > 0 || wordCount(messages) >= 8;
+
+/** How sure the rules are on their own. Anything but 'high' is worth a second look by the AI. */
+export function confidenceFor(messages: Message[], flags: FlagHit[]): Confidence {
+  if (flags.some((f) => f.severity === 'stop' || CLEAR.has(f.id))) return 'high';
+  if (wordCount(messages) < 15) return 'low';
+  if (flags.length || messages.some((m) => m.from !== 'me' && ASKING.test(m.text))) return 'medium';
+  return 'high'; // an ordinary chat with nobody asking for anything
 }
 
 /** The rules on their own, used by the fallback and by tests. */

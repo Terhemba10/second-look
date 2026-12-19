@@ -10,9 +10,9 @@ export function Privacy() {
       <PageHeader title="Privacy policy">Last updated {UPDATED}</PageHeader>
       <p>Second Look is built to keep as little as possible. There is no advertising and no tracking, and your information is never sold.</p>
       <h2>Checking a chat</h2>
-      <p>Your chat, screenshots and answers are sent to our server, checked, and then discarded. They are not saved unless you choose to save a case. Card numbers, codes and passwords in typed text are hidden in your browser first.</p>
+      <p>Screenshots are read on your own device and are not uploaded. The words and your answers are sent to our server, checked, and then discarded. They are not saved unless you choose to save a case. Card numbers, codes and passwords in typed text are hidden in your browser first.</p>
       <h2>The optional AI check</h2>
-      <p>Only if you tick the box, your conversation text and screenshots are sent to Google’s free Gemini service. Names, emails and phone numbers we can find in the text are removed first, but not from pictures. On the free service, Google may use what is sent to improve its products and people at Google may read it. See <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">Google’s Gemini API terms</a>.</p>
+      <p>Only if you tick the box, and only when the built-in rules are not sure, your conversation text is sent to Google’s free Gemini service. Names, emails and phone numbers we can find in the text are removed first. A screenshot is sent only if your device cannot read it and you separately say yes; nothing is removed from a picture. On the free service, Google may use what is sent to improve its products and people at Google may read it. See <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">Google’s Gemini API terms</a>.</p>
       <h2>What is stored, and for how long</h2>
       <ul>
         <li>If you sign in: your email address, and a sign-in cookie that lasts up to 90 days.</li>

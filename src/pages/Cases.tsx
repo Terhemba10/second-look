@@ -49,7 +49,11 @@ export function withPayments(c: CaseData, payments: Payment[]): CaseData {
   }
   applyContext({ chatText: '', about: {}, facts: {}, asks: [], funding: [], payments }, bag);
   const flags = bag.list().filter((f) => FLAG_BY_ID.has(f.id));
-  return { ...c, payments, flags: flags.map((f) => ({ id: f.id, quotes: f.quotes })), level: levelFor(flags) };
+  // An incomplete check stays incomplete unless the payments themselves are a clear stop.
+  const found = levelFor(flags);
+  const incomplete = c.level === 'partial' || c.level === 'unchecked';
+  const level = incomplete && found !== 'stop' ? (flags.length ? 'partial' : c.level) : found;
+  return { ...c, payments, flags: flags.map((f) => ({ id: f.id, quotes: f.quotes })), level };
 }
 
 const toData = ({ id: _id, updatedAt: _at, ...data }: SavedCase): CaseData => data;

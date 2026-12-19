@@ -60,6 +60,16 @@ export const LEVEL_TEXT = {
     headline: 'Please stop before you send anything.',
     sub: 'Your feelings are real, but I can’t confirm the person is. What I found matches patterns used in scams.',
   },
+  partial: {
+    label: 'Partial check',
+    headline: 'I could only check part of this.',
+    sub: 'This is not a full answer yet, and that is not your fault. Please hold off paying while you are unsure.',
+  },
+  unchecked: {
+    label: 'Not checked yet',
+    headline: 'I have not been able to check this yet.',
+    sub: 'That is not your fault. With a little more of the chat, I can look properly.',
+  },
 } as const;
 
 export const CORE_RULE = 'If you have not met them in person, do not send money.';

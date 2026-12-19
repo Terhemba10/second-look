@@ -195,6 +195,9 @@ legend { padding: 0; margin-bottom: var(--s2); }
 .banner.caution > svg, .banner.caution .level { color: var(--caution-line); }
 .banner.stop { border-color: var(--stop-line); background: var(--stop-bg); }
 .banner.stop > svg, .banner.stop .level { color: var(--stop-line); }
+.banner.partial, .banner.unchecked { background: var(--surface); border-color: var(--control-line); }
+.banner.partial > svg, .banner.partial .level, .banner.unchecked > svg, .banner.unchecked .level { color: var(--text); }
+.tag.partial, .tag.unchecked { background: var(--bg); color: var(--text); border: 1px solid var(--control-line); }
 
 .note { display: flex; gap: var(--s2); align-items: flex-start; padding: var(--s2); border-radius: var(--radius-control); background: var(--tint); }
 .note > svg { margin-top: 0.2rem; color: var(--primary); }

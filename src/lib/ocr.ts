@@ -1,0 +1,44 @@
+// Reads the words in a screenshot on the device (Tesseract.js). Every file it needs comes from this site.
+import { maskSecrets } from '../../shared/mask';
+import type { Image } from '../../shared/types';
+
+/** Cleans up what the reader saw. Returns '' when it is too poor to show as a chat. */
+export function tidyOcr(text: string, confidence: number): string {
+  const lines = text
+    .split('\n')
+    // Message times and delivery ticks at the end of a bubble.
+    .map((l) => l.replace(/\s*\b\d{1,2}[:.]\d{2}(\s?[AP]\.?M\.?)?[^\p{L}\p{N}]{0,6}$/iu, '').trim())
+    .filter((l) => /\p{L}{2}/u.test(l));
+  const words = lines.join(' ').match(/\p{L}{2,}/gu)?.length ?? 0;
+  return confidence < 45 || words < 4 ? '' : maskSecrets(lines.join('\n')).text;
+}
+
+const within = <T,>(ms: number, work: Promise<T>) =>
+  Promise.race([work, new Promise<never>((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
+
+/** One string per picture; '' where it could not be read. Never throws. */
+export async function readPictures(images: Image[]): Promise<string[]> {
+  const out = images.map(() => '');
+  try {
+    const { createWorker } = await import('tesseract.js');
+    const starting = createWorker('eng', 1, {
+      workerPath: '/tesseract/worker.min.js',
+      corePath: '/tesseract',
+      langPath: '/tesseract',
+      workerBlobURL: false,
+      errorHandler: () => {},
+    });
+    const worker = await within(60_000, starting);
+    try {
+      for (const [i, image] of images.entries()) {
+        const { data } = await within(60_000, worker.recognize(`data:${image.mediaType};base64,${image.data}`));
+        out[i] = tidyOcr(data.text, data.confidence);
+      }
+    } finally {
+      await worker.terminate();
+    }
+  } catch {
+    // Old phone, no memory or a blocked file: the screen offers the other routes.
+  }
+  return out;
+}

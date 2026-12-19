@@ -42,7 +42,7 @@ Reported figures understate reality because most victims never report. How each 
 
 1. Secrets (card numbers, codes, passwords, account numbers) are masked in the browser and again on the server.
 2. A **rule-based checker** reads the other person's messages. It is deterministic and always runs.
-3. The **AI step is optional**: it runs only if a Gemini key is set, the user ticks the consent box, and they still have checks left today. Names, emails and phone numbers found in text are removed before it is sent.
+3. **Three steps.** Screenshots are read on your own device (Tesseract.js, English) into a box you can edit. The built-in rules check the words and say how sure they are. Only when they are unsure is the optional AI asked: it needs a Gemini key, a visitor outside the EEA, UK and Switzerland, a ticked consent box and checks left today. It gets masked text, not pictures, and can only add warnings. If it cannot run, the result says **Partial check** (or **Not checked yet**) and why. A picture is sent only if the device cannot read it and you agree to that separately.
 4. The AI can only **add** flags from a fixed list, with a quote that really is in the chat. It cannot remove a flag, lower the level, or put its own words on screen.
 5. If the AI is off, fails or is used up, the rules give the result and the screen says so.
 
@@ -84,7 +84,7 @@ Copy `.env.example` to `.env`. Never commit `.env`. A missing variable switches 
 |---|---|
 | `DATABASE_URL` | Saving, sign-in and the AI limits (Neon pooled connection string) |
 | `SESSION_SECRET` | Signing in and saving in production. A long random value |
-| `GEMINI_API_KEY` | The AI step and reading screenshots |
+| `GEMINI_API_KEY` | The AI step |
 | `GEMINI_MODEL` | Optional. Defaults to `gemini-3.5-flash-lite`, then `gemini-3.8-flash` |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Sign-in codes, reminders, emails to trusted people |
 | `APP_URL` | Links in emails and the social share image |
@@ -122,8 +122,8 @@ Copy `.env.example` to `.env`. Never commit `.env`. A missing variable switches 
 - It is not legal or financial advice.
 - Limits for visitors who are not signed in are per internet address, so people sharing one share the allowance.
 - The rules are English only and pattern-based: they will miss some scams and can flag honest people.
-- Without the AI step it cannot read screenshots, and says so.
-- Text inside screenshots cannot be masked before it is sent to the AI.
+- On-device reading is English only and can misread small or dark screenshots; the words are shown so you can fix them.
+- If you agree to send an unreadable picture to the AI, nothing inside it can be masked.
 - Reverse image search is a guided manual step, not automatic.
 
 ## Brand

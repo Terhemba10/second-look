@@ -1,5 +1,10 @@
 export type Severity = 'stop' | 'caution';
 export type Level = 'low' | 'caution' | 'stop';
+/** 'partial': the rules could not judge fully and the AI did not run. 'unchecked': too little to judge at all. */
+export type Verdict = Level | 'partial' | 'unchecked';
+export type Confidence = 'high' | 'medium' | 'low';
+/** Why the AI did not run when the rules wanted it to. */
+export type Blocked = 'not_agreed' | 'used_up' | 'region' | 'unavailable';
 export type Funding =
   | 'savings' | 'wages' | 'pension' | 'loan' | 'credit_card' | 'home' | 'family' | 'other';
 
@@ -52,6 +57,13 @@ export interface CheckInput {
   payments?: Payment[];
   /** The user ticked the box that allows their text to go to the AI service. */
   aiConsent?: boolean;
+  /** Specific permission to send a picture that could not be read on the device. */
+  imageConsent?: boolean;
+  // These three stay in the browser; the server ignores them.
+  /** Words read from screenshots on the device, shown for editing. */
+  readText?: string;
+  fromPictures?: boolean;
+  ocrFailed?: boolean;
 }
 
 export interface FlagHit {
@@ -60,11 +72,17 @@ export interface FlagHit {
   title: string;
   explain: string;
   quotes: string[];
+  /** The exact words that set the rule off. */
+  phrases: string[];
   from: ('you' | 'chat' | 'ai' | 'payments')[];
 }
 
 export interface CheckResult {
-  level: Level;
+  level: Verdict;
+  /** For a partial check: the best the rules could say. */
+  soFar?: Level;
+  confidence: Confidence;
+  reason?: Blocked;
   flags: FlagHit[]; // most important first
   notes: string[];
   usedAI: boolean;

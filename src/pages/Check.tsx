@@ -8,6 +8,7 @@ import { AiConsent } from '../components/AiConsent';
 import { Button, Choice, ErrorNote, Field, Loading, Note, StepIndicator, useLoad } from '../components/ui';
 import { api } from '../lib/api';
 import { MAX_IMAGES, toImages, UNREADABLE } from '../lib/files';
+import { readPictures } from '../lib/ocr';
 import { useApp } from '../lib/state';
 
 const STEPS = ['platform', 'chat', 'about', 'met', 'talking', 'moved', 'asks', 'funding'] as const;
@@ -27,9 +28,10 @@ const ABOUT: [keyof About & string, string, string?][] = [
 ];
 
 /** Hide secrets in the browser, before anything leaves the device. */
-const maskDraft = (d: CheckInput): CheckInput => ({
+const maskDraft = ({ readText = '', ...d }: CheckInput): CheckInput => ({
   ...d,
-  chatText: maskSecrets(d.chatText).text,
+  // Typed words and the words read from screenshots are checked together.
+  chatText: maskSecrets([d.chatText, readText].filter((t) => t.trim()).join('\n')).text,
   about: { ...d.about, business: d.about.business && maskSecrets(d.about.business).text },
 });
 
@@ -45,7 +47,10 @@ export function Check() {
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   const id = STEPS[step];
-  const secrets = maskSecrets(draft.chatText).found;
+  const secrets = maskSecrets(`${draft.chatText}\n${draft.readText ?? ''}`).found;
+  // Only when nothing at all could be read may the picture itself be offered to the AI.
+  const unreadable = !!draft.ocrFailed && !!draft.images?.length && !draft.readText?.trim() && !draft.chatText.trim();
+  const ai = status.data?.ai;
 
   useEffect(() => {
     if (moved.current) heading.current?.focus();
@@ -74,8 +79,19 @@ export function Check() {
       }
     }
     input.value = ''; // only after reading: clearing it sooner can lose the file on Android
+    const fresh = added.slice(draft.images?.length ?? 0);
     set({ images: added });
     setError(problem);
+    if (fresh.length) {
+      const texts = await readPictures(fresh);
+      const read = texts.filter(Boolean).join('\n');
+      setDraft((d) => ({
+        ...d,
+        fromPictures: true,
+        readText: [d.readText, read].filter(Boolean).join('\n'),
+        ocrFailed: d.ocrFailed || texts.some((t) => !t),
+      }));
+    }
     setReading(false);
   }
 
@@ -86,8 +102,10 @@ export function Check() {
     setError('');
     try {
       const input = maskDraft(draft);
-      const result = await api.check(input);
-      setDraft({ ...input, images: [] });
+      // Pictures stay on the device unless nothing could be read and the user said yes.
+      const send = unreadable && draft.imageConsent;
+      const result = await api.check({ ...input, images: send ? input.images : [], imageConsent: !!send });
+      setDraft({ ...input, images: [], imageConsent: false });
       setResult(result);
       navigate('/result');
     } catch (err) {
@@ -125,20 +143,37 @@ export function Check() {
             <textarea id="chat" value={draft.chatText} maxLength={40000} onChange={(e) => set({ chatText: e.target.value })} placeholder={'Sam: Hello, how are you?\nMe: I am well, thank you.'} />
           </Field>
           {secrets.length > 0 && <Note warn role="status"><p>I spotted a {secrets.join(' and a ')}. I will hide it before anything is sent. Please never share these with anyone.</p></Note>}
-          <Field id="shots" label="Or add screenshots (up to 4)" help="I cannot hide details inside a picture, so please cover any card or bank numbers first.">
+          <Field id="shots" label="Or add screenshots (up to 4)" help="Your pictures are read on your phone. You can check the words before anything is sent.">
             <input id="shots" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple disabled={reading} onChange={(e) => void addImages(e.target)} />
           </Field>
-          {reading && <p role="status">Opening your picture…</p>}
+          {reading && <p role="status">Reading your picture on your phone. This can take a minute…</p>}
           {(draft.images?.length ?? 0) > 0 && (
             <ul className="row plain">
               {draft.images!.map((img, i) => (
                 <li key={i} className="stack-sm">
                   <img className="thumb" src={`data:${img.mediaType};base64,${img.data}`} alt={`Screenshot ${i + 1}`} />
-                  <Button variant="text" onClick={() => set({ images: draft.images!.filter((_, n) => n !== i) })}>Remove<span className="sr-only"> screenshot {i + 1}</span></Button>
+                  <Button variant="text" disabled={reading} onClick={() => {
+                    const images = draft.images!.filter((_, n) => n !== i);
+                    set(images.length ? { images } : { images, readText: '', ocrFailed: false, fromPictures: false, imageConsent: false });
+                  }}>Remove<span className="sr-only"> screenshot {i + 1}</span></Button>
                 </li>
               ))}
             </ul>
           )}
+          {!!draft.readText && (
+            <Field id="read" label="Here is what I read" help="Check it and fix anything I got wrong. Card and bank numbers are hidden.">
+              <textarea id="read" value={draft.readText} maxLength={20000} onChange={(e) => set({ readText: e.target.value })} />
+            </Field>
+          )}
+          {unreadable && !reading && (ai?.state === 'ready' ? (
+            <div className="card">
+              <p>I could not read your picture on your phone. May I send this picture to Google’s free Gemini service to read it?</p>
+              <p className="small">Google may use it to improve its products and people there may read it. I cannot hide anything inside a picture, so only say yes if it shows no card, bank or ID numbers.</p>
+              <Choice type="checkbox" name="imageConsent" checked={!!draft.imageConsent} onChange={(imageConsent) => set({ imageConsent })}>Yes, send this picture (18 or over)</Choice>
+            </div>
+          ) : (
+            <Note warn><p>I could not read your picture on your phone, and it will not be sent anywhere. Please type or paste the words of the chat above.</p></Note>
+          ))}
         </fieldset>
       )}
 

@@ -8,6 +8,8 @@
   },
   "scripts": {
     "dev": "concurrently -k -n api,web \"node --watch --import tsx server/index.ts --dev\" \"vite --strictPort\"",
+    "predev": "node scripts/copy-ocr.mjs",
+    "prebuild": "node scripts/copy-ocr.mjs",
     "build": "tsc --noEmit && vite build",
     "start": "node --import tsx server/index.ts",
     "test": "vitest run",
@@ -25,12 +27,14 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8",
+    "tesseract.js": "^6.0.1",
     "tsx": "^4.23.16",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
     "@fontsource/inter": "^5.3.2",
+    "@tesseract.js-data/eng": "^1.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
@@ -43,6 +47,7 @@
     "jsdom": "^31.3.0",
     "opentype.js": "^2.0.2",
     "sharp": "^0.35.6",
+    "tesseract.js-core": "^6.1.2",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"

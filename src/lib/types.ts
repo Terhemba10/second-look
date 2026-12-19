@@ -1,9 +1,9 @@
-import type { Level, Payment } from '../../shared/types';
+import type { Payment, Verdict } from '../../shared/types';
 
 export interface CaseData {
   name: string;
   platform?: string;
-  level: Level;
+  level: Verdict;
   flags: { id: string; quotes: string[] }[];
   chatText?: string;
   payments: Payment[];

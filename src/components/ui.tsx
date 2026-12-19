@@ -1,10 +1,10 @@
-import { CircleAlert, Info, OctagonAlert, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { CircleAlert, CircleDashed, CircleHelp, Info, OctagonAlert, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router-dom';
 import { LEVEL_TEXT } from '../../shared/flags';
 import { analysePayments, FUNDING_LABEL, money } from '../../shared/payments';
 import { CRISIS_DIRECTORY } from '../../shared/links';
-import type { Level, Payment } from '../../shared/types';
+import type { Level, Payment, Verdict } from '../../shared/types';
 import { LogoIcon } from './Logo';
 
 type Variant = 'primary' | 'secondary' | 'text';
@@ -48,14 +48,14 @@ export const StepIndicator = ({ step, total }: { step: number; total: number }) 
   </div>
 );
 
-export const Tag = ({ tone, children }: { tone?: Level | 'warning' | 'nothing' | 'unchecked'; children: ReactNode }) => (
+export const Tag = ({ tone, children }: { tone?: Verdict | 'warning' | 'nothing' | 'unchecked'; children: ReactNode }) => (
   <span className={tone ? `tag ${tone}` : 'tag'}>{children}</span>
 );
-export const Pill = ({ level }: { level: Level }) => <Tag tone={level}>{LEVEL_TEXT[level].label}</Tag>;
+export const Pill = ({ level }: { level: Verdict }) => <Tag tone={level}>{LEVEL_TEXT[level].label}</Tag>;
 
-const LEVEL_ICON: Record<Level, LucideIcon> = { stop: OctagonAlert, caution: TriangleAlert, low: Info };
+const LEVEL_ICON: Record<Verdict, LucideIcon> = { stop: OctagonAlert, caution: TriangleAlert, low: Info, partial: CircleDashed, unchecked: CircleHelp };
 
-export function StatusBanner({ level, heading: Heading = 'h1' }: { level: Level; heading?: 'h1' | 'h2' }) {
+export function StatusBanner({ level, heading: Heading = 'h1' }: { level: Verdict; heading?: 'h1' | 'h2' }) {
   const Icon = LEVEL_ICON[level];
   const text = LEVEL_TEXT[level];
   return (
