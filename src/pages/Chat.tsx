@@ -270,7 +270,15 @@ export function Chat() {
                 <div className="chips"><Button disabled={!readable} onClick={() => void run(false)}>Check it on my device</Button></div>
               </>
             )}
-            {!readable && <p role="status">Your device could not read any words. Paste them in the box below{ai?.state === 'ready' ? ', or let the AI read the picture' : ''}.</p>}
+            {draft.ocrFailed && !reading && (
+              <>
+                <p role="status">I could not read {images.length > 1 ? 'one of your screenshots' : 'your screenshot'} on this device. Try a sharper, uncropped one, or paste the words{ai?.state === 'ready' ? ', or let the AI read the picture' : ''}.</p>
+                <div className="chips">
+                  <Button variant="secondary" onClick={() => { keep(images.filter((i) => i.read !== '')); file.current?.click(); }}>Try another screenshot</Button>
+                  <Button variant="secondary" onClick={() => box.current?.focus()}>Paste the chat text</Button>
+                </div>
+              </>
+            )}
             {!!draft.readText && (
               <details open={ai?.state !== 'ready'}>
                 <summary>Here is what I read</summary>

@@ -39,12 +39,29 @@ export function bySide(lines: Line[], width: number): string | null {
   return out.map((m) => (m.who ? `${m.who}: ${m.text}` : m.text)).join('\n');
 }
 
-const widthOf = async (src: string) => {
+const load = async (src: string) => {
   const img = new Image();
   img.src = src;
   await img.decode();
-  return img.naturalWidth;
+  return img;
 };
+
+/**
+ * The same picture without its colours. On some chat backgrounds (Telegram's pale green) the reader
+ * finds no words in the colour picture and reads the grey one without trouble.
+ */
+function grey(img: HTMLImageElement) {
+  const canvas = document.createElement('canvas');
+  canvas.width = img.naturalWidth;
+  canvas.height = img.naturalHeight;
+  const g = canvas.getContext('2d')!;
+  g.drawImage(img, 0, 0);
+  const pixels = g.getImageData(0, 0, canvas.width, canvas.height);
+  const d = pixels.data;
+  for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  g.putImageData(pixels, 0, 0);
+  return canvas.toDataURL('image/png');
+}
 
 const within = <T,>(ms: number, work: Promise<T>) =>
   Promise.race([work, new Promise<never>((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
@@ -65,11 +82,16 @@ export async function readPictures(images: Image[]): Promise<{ text: string; low
     try {
       for (const [i, image] of images.entries()) {
         const src = `data:${image.mediaType};base64,${image.data}`;
-        const { data } = await within(60_000, worker.recognize(src, {}, { text: true, blocks: true }));
-        const lines = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((para) => para.lines))
-          .map((l) => ({ text: l.text.replace(/\s+/g, ' '), ...l.bbox }));
-        const labelled = lines.length ? bySide(lines, await widthOf(src)) : null;
-        out[i] = { text: tidyOcr(labelled ?? data.text, data.confidence), low: data.confidence < 75 };
+        const img = await load(src);
+        const read = async (picture: string) => {
+          const { data } = await within(60_000, worker.recognize(picture, {}, { text: true, blocks: true }));
+          const lines = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((para) => para.lines))
+            .map((l) => ({ text: l.text.replace(/\s+/g, ' '), ...l.bbox }));
+          const labelled = lines.length ? bySide(lines, img.naturalWidth) : null;
+          return { text: tidyOcr(labelled ?? data.text, data.confidence), low: data.confidence < 75 };
+        };
+        const first = await read(src);
+        out[i] = first.text ? first : await read(grey(img));
       }
     } finally {
       await worker.terminate();

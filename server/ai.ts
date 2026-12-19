@@ -7,7 +7,7 @@ import type { CheckInput, Message } from '../shared/types.js';
 /** Tried in order. GEMINI_MODEL, when set, goes first. The lite model leads: on the free tier the larger one can take over a minute. */
 const DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
 
-const FLAG_IDS = FLAGS.filter((f) => !['payment_history', 'romance_money'].includes(f.id)).map((f) => f.id);
+const FLAG_IDS = FLAGS.filter((f) => !['payment_history', 'romance_money', 'online_ask'].includes(f.id)).map((f) => f.id);
 
 const text = z.string().catch('');
 const speaker = z.enum(['them', 'me', 'unknown']).catch('unknown');

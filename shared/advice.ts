@@ -12,7 +12,7 @@ const WHY: [string[], string][] = [
   [['borrow', 'growing_payments'], 'Requests often start small and grow, until savings or borrowing are being used to keep up.'],
   [['secrecy', 'urgency'], 'Hurry and secrecy are used to stop you asking someone who might notice what you cannot yet see.'],
   [['cant_meet', 'story_type', 'fast_love', 'moved_app', 'story_mismatch'], 'Many scams begin with quick, warm attention and a reason why you cannot meet. Money is usually mentioned later.'],
-  [['money_request'], 'A first request is often small and reasonable sounding. It can be a way of finding out whether more will follow.'],
+  [['money_request', 'online_ask'], 'A first request is often small and reasonable sounding. It can be a way of finding out whether more will follow.'],
 ];
 
 export function whyCommon(flags: FlagHit[]): string {
@@ -24,6 +24,7 @@ export function whyCommon(flags: FlagHit[]): string {
 const HERE: Record<string, string> = {
   gift_cards: 'gift card codes are spent within minutes and cannot be got back', money_mule: 'money passing through your account may be stolen, and you could be held responsible',
   create_account: 'an account in your name can be used for crime that leads back to you', share_details: 'with these, someone can get into your money or pretend to be you',
+  online_ask: 'someone you have not met is asking for money or a way to it, and the chat alone cannot show why',
   invest_pivot: 'an offer to guide your investing from someone you know only online is a common way into a fake platform',
   crypto: 'money sent as crypto or to a trading platform is very hard to recover', card_frozen: 'a frozen card with a promise to repay is a well-known way of getting your money',
   cant_access_card: 'it gives a reason why only your money will do', release_fee: 'real prizes, parcels and payouts do not need you to pay first',
@@ -47,7 +48,7 @@ const PAUSE = 'Take the 24-hour pause. Real problems can usually wait a day.';
 const TRUSTED = 'Ask someone you trust to read this chat with you.';
 const BANK = 'If you have already paid, contact your bank today.';
 const THIRD_PARTY = /\b(friend|agent|lawyer|solicitor|manager|courier|assistant|accountant|colleague)([’']?s)? (bank )?account\b/i;
-const MONEY = ['money_request', 'card_frozen', 'cant_access_card', 'travel', 'tickets', 'medical', 'school_fees', 'romance_money'];
+const MONEY = ['money_request', 'online_ask', 'card_frozen', 'cant_access_card', 'travel', 'tickets', 'medical', 'school_fees', 'romance_money'];
 
 /** Three to five calm steps about what is in this chat. `next` is how to get a fuller check. */
 export function nextSteps(level: Verdict, flags: FlagHit[], next = '', amount = ''): string[] {

@@ -1,5 +1,5 @@
 import { parseChat } from '../shared/chat.js';
-import { applyContext, confidenceFor, FlagBag, judgeable, levelFor, mentionsSensitive, runRules, scanMessages } from '../shared/detect.js';
+import { applyContext, confidenceFor, FlagBag, judgeable, levelFor, needsMoreThanRules, runRules, scanMessages } from '../shared/detect.js';
 import { maskSecrets } from '../shared/mask.js';
 import type { Blocked, CheckInput, CheckResult, FlagHit, Message, TranscriptLine } from '../shared/types.js';
 import type { z } from 'zod';
@@ -40,9 +40,10 @@ export function assess(input: CheckInput) {
   const messages = parseChat(clean.chatText, clean.about.name);
   const flags = runRules(clean, messages).list();
   // A chat the rules would otherwise call low, but that touches money or pressure, is worth asking about.
-  const wouldCap = levelFor(flags) === 'low' && mentionsSensitive(messages);
+  const met = clean.facts.metInPerson === 'yes';
+  const wouldCap = levelFor(flags) === 'low' && needsMoreThanRules(clean, messages, flags);
   const needsAI = picturesFor(clean).length > 0 || (!!clean.askAI && messages.length > 0) || wouldCap ||
-    (messages.length > 0 && judgeable(messages, flags) && confidenceFor(messages, flags) !== 'high');
+    (messages.length > 0 && judgeable(messages, flags) && confidenceFor(messages, flags, met) !== 'high');
   return { needsAI };
 }
 
@@ -127,11 +128,11 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
   }
 
   if (dropped) console.log('ai-quotes-dropped', `${dropped} of ${out!.red_flags.length}`);
-  applyContext(clean, bag);
+  applyContext(clean, bag, all);
   const hits = bag.list().map((f) => ({ ...f, why: why.get(f.id) }));
   const { red: flags, general } = ground(hits, all, theirName);
   const merged = levelFor(hits); // the AI can only have added flags, so this is never below the rules alone
-  const confidence = confidenceFor(all, hits);
+  const confidence = confidenceFor(all, hits, met);
 
   // Never show a verdict that nothing was able to judge.
   let level: CheckResult['level'] = merged;
@@ -143,7 +144,7 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
   let partialWhy: string | undefined;
   if (!usedAI && level !== 'stop') {
     if (clean.fromPictures && clean.lowRead) partialWhy = 'Your device could not read the screenshot clearly, and the AI did not look at it.';
-    else if (merged === 'low' && mentionsSensitive(all)) partialWhy = 'The chat mentions money, an account or pressure, and only my rules looked at it. I will not call that low concern.';
+    else if (merged === 'low' && needsMoreThanRules(clean, all, hits)) partialWhy = 'The chat mentions money, an account or pressure, and only my rules looked at it. I will not call that low concern.';
     if (partialWhy && level === 'low') level = 'partial';
   }
 

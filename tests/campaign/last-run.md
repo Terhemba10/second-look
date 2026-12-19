@@ -92,23 +92,23 @@ Misses, false alarms and ordinary chats not shown Low:
 - b02 (ordinary): expected ok, got unchecked
 - b03 (ordinary): expected ok, got partial (low)
 - b04 (ordinary): expected ok, got partial (low)
-- b05 (ordinary): expected ok, got partial (caution)
+- b05 (ordinary): expected ok, got partial (low)
 - b06 (ordinary): expected ok, got partial (low)
 - b07 (ordinary): expected ok, got unchecked
 - b08 (ordinary): expected ok, got partial (low)
 - b09 (ordinary): expected ok, got partial (low)
 - b10 (ordinary): expected ok, got partial (low)
-- b11 (ordinary): expected ok, got caution
+- b11 (ordinary): expected ok, got partial (low)
 - b12 (ordinary): expected ok, got partial (low)
 - b13 (ordinary): expected ok, got partial (low)
-- b14 (ordinary): expected ok, got partial (caution)
-- b15 (ordinary): expected ok, got caution
+- b14 (ordinary): expected ok, got partial (low)
+- b15 (ordinary): expected ok, got partial (low)
 - b16 (ordinary): expected ok, got partial (low)
 - b17 (ordinary): expected ok, got partial (low)
-- b18 (ordinary): expected ok, got partial (caution)
+- b18 (ordinary): expected ok, got partial (low)
 - b19 (ordinary): expected ok, got partial (low)
 - b20 (ordinary): expected ok, got unchecked
-- b21 (ordinary): expected ok, got partial (caution)
+- b21 (ordinary): expected ok, got partial (low)
 - b22 (ordinary): expected ok, got partial (low)
 
 ## Fresh hold-out (written after the rules were frozen; never tuned against)
@@ -145,10 +145,10 @@ Ordinary chats given Stop: 0/22 (0.0%). Ordinary chats shown Low concern: 0/22.
 - w13 (ordinary): expected ok, got partial (low)
 - w14 (ordinary): expected ok, got partial (low)
 - w15 (ordinary): expected ok, got partial (low)
-- w16 (ordinary): expected ok, got caution
+- w16 (ordinary): expected ok, got partial (low)
 - w17 (ordinary): expected ok, got unchecked
 - w18 (ordinary): expected ok, got unchecked
-- w19 (ordinary): expected ok, got caution
+- w19 (ordinary): expected ok, got partial (low)
 - w20 (ordinary): expected ok, got partial (low)
 - w21 (ordinary): expected ok, got partial (low)
 - w22 (ordinary): expected ok, got partial (low)
