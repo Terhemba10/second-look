@@ -1,9 +1,9 @@
 # Where things stand
 
-**Live** (<https://secondlookapp.vercel.app>): commit 20ae5cb, the same as `main` apart from report files.
-**Preview** (<https://secondlookapp-next.vercel.app>, Vercel sign-in needed): branch `met-online`, waiting for approval.
+**Live** (<https://secondlookapp.vercel.app>): commit 29655b4, promoted 2026-12-19 after approval; `main` matches it apart from this file.
+Rollback point: deployment `secondlookapp-kpdvshihy` (commit 20ae5cb). The classifier is not shipped.
 
-## Done on `met-online`
+## Shipped in 29655b4
 
 1. **One rule for "met online and asked for something".** When the answers or the chat show an online meeting and no meeting in person, any request for money or a way to it is at least Caution, with their words quoted. It is Stop with secrecy, hurry, an app or site, or an unusual way to pay. The older named-scam rules stay: removing five of them lost Stop results on 23 chats.
 2. **False alarms.** Secrecy and hurry count only around money, an online relationship or being cut off. A surprise party, a relative home from deployment, a family sign-off and paying on collection no longer warn. "Met in person" with nothing asked can now be Low concern.
@@ -24,9 +24,9 @@ Third-set details: `tests/campaign/last-third.md`. Its ordinary chats ask for li
 
 ## Open
 
-- **The 95% target is missed.** The general rule added no catches on the tuning set, and unseen scams still slip through when the wording asks in a way it does not recognise.
-- **Classifier option, not shipped** (`tests/campaign/last-classifier.md`): rules or classifier flags 28/34 (82.4%) of the third set with 0/32 ordinary, 6 KB gzipped. Still under 95%, and trained on 210 chats by one author. Needs approval, and real chats, before shipping.
+- **The 95% target is missed, and this is now live.** Rules alone flag 21/34 (61.8%) of the third set and 9/22 of the second. It matters most in the UK, the EU and Switzerland, where the AI is not offered.
+- **Classifier option, off** (`tests/campaign/last-classifier.md`): rules or classifier flags 28/34 (82.4%), 0/32 ordinary, 6 KB gzipped. Needs approval, and real chats, before shipping.
 - A bigger option is an in-browser sentence model (tens of MB). It needs a download approved first and has not been measured.
+- **To check by hand:** the sign-in code arrives and signs in; deleting a signed-in account; the AI button through consent on a day with checks left; a real screenshot on a real phone (`test-fixtures-private/` was empty).
 - The cause of the older AI non-answers is still not proven.
-- Not tested with a real screenshot: `test-fixtures-private/` was empty.
-- Classifier and screenshot timings come from a throttled desktop browser, not a real phone.
+- Real Gemini calls in the test campaign: about 61, one over the cap of 60. None in the last two rounds.
