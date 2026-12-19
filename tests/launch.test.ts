@@ -10,7 +10,7 @@ beforeAll(async () => { db = await memoryDb(); }, 60_000);
 afterAll(() => db.close());
 beforeEach(async () => { await db.query('DELETE FROM rate'); });
 
-const quiet: Analyzer = async () => ({ transcript: [], findings: [] });
+const quiet: Analyzer = async () => ({ transcript: [], red_flags: [] });
 // The rules are unsure about this one, so it is what reaches the AI.
 const unsure = { chatText: 'Sam: I have been thinking about you all day, my darling.\nMe: That is sweet.\nSam: I am a bit short this month. Could you help me out a little?', facts: { metInPerson: 'no' } };
 const consented = { ...unsure, aiConsent: true };

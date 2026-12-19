@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { CircleCheck, CircleMinus } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { nextSteps, questions, whyCommon } from '../../shared/advice';
 import { CORE_RULE } from '../../shared/flags';
+import { howSteps } from '../../shared/how';
 import { FACE_SWAP_WARNING, REAL_WORLD_TESTS, showsDistress } from '../../shared/links';
-import type { CheckInput, CheckResult, FlagHit, ResearchItem } from '../../shared/types';
+import type { CheckInput, CheckResult, FlagHit, How, ResearchItem } from '../../shared/types';
 import { AiConsent } from '../components/AiConsent';
 import { SharePanel } from '../components/SharePanel';
-import { Button, ButtonLink, Card, Choice, CrisisNote, Empty, ErrorNote, Note, Pill, StatusBanner, Tag, Timeline } from '../components/ui';
+import { Button, ButtonLink, Card, Choice, CrisisNote, Empty, ErrorNote, Field, Note, Pill, StatusBanner, Tag, Timeline } from '../components/ui';
 import { api } from '../lib/api';
 import { downloadReminder } from '../lib/files';
 import { useApp } from '../lib/state';
@@ -17,7 +19,8 @@ export function caseFrom(input: CheckInput, result: CheckResult, keepChat: boole
     name: input.about.name?.trim() || 'Unnamed person',
     platform: input.platform,
     level: result.level,
-    flags: result.flags.map((f) => ({ id: f.id, quotes: f.quotes.map((q) => q.slice(0, 220)) })),
+    flags: [...result.flags, ...result.general].map((f) => ({ id: f.id, quotes: f.quotes.map((q) => q.slice(0, 220)) })),
+    how: { read: result.how.read, rules: result.how.rules, ai: result.how.ai },
     chatText: keepChat ? input.chatText || undefined : undefined,
     payments: input.payments ?? [],
   };
@@ -27,11 +30,78 @@ const Reason = ({ flag }: { flag: FlagHit }) => (
   <li className="card">
     <Pill level={flag.severity} />
     <h3>{flag.title}</h3>
-    <p>{flag.explain}</p>
-    {flag.quotes.map((q) => <blockquote key={q}>“{q}”</blockquote>)}
-    {!flag.quotes.length && flag.from.includes('you') && <p className="small muted">From your answers.</p>}
+    {flag.quotes.map((q, i) => (
+      <figure key={q}>
+        <blockquote>“{q}”</blockquote>
+        {flag.speakers?.[i] && <figcaption className="small muted">Said by {flag.speakers[i]}</figcaption>}
+      </figure>
+    ))}
+    <p>{flag.why}</p>
   </li>
 );
+
+export function HowCard({ how }: { how: Pick<How, 'read' | 'rules' | 'ai' | 'left' | 'limit'> }) {
+  return (
+    <section className="card" aria-labelledby="how">
+      <h2 id="how">How this was checked</h2>
+      <ol className="stack-sm plain">
+        {howSteps(how).map((s) => (
+          <li key={s.key} className={`how ${s.ok ? 'ok' : 'no'}`}>
+            {s.ok ? <CircleCheck aria-hidden /> : <CircleMinus aria-hidden />}
+            <span><strong>{s.title}:</strong> {s.text}</span>
+          </li>
+        ))}
+      </ol>
+      {how.limit !== undefined && <p><strong>AI checks left today: {how.left} of {how.limit}</strong></p>}
+    </section>
+  );
+}
+
+/** The words that were read, so the user can see it was their chat and put mistakes right. */
+function ReadBack({ input, result }: { input: CheckInput; result: CheckResult }) {
+  const { setResult, setDraft } = useApp();
+  const who = result.messages.find((m) => m.from === 'them' && m.name)?.name ?? 'Them';
+  const original = result.transcript
+    ? result.transcript.map((t) => `${t.speaker === 'me' ? 'Me' : t.speaker === 'them' ? who : 'Unknown'}: ${t.text}`).join('\n')
+    : input.chatText;
+  const [text, setText] = useState(original);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => setText(original), [original]);
+  if (!original) return null;
+  const title = input.fromPictures ? 'What I read from your screenshot' : 'The chat I checked';
+
+  return (
+    <details className="card">
+      <summary>{title}</summary>
+      {result.transcript && (
+        <ol className="chat">
+          {result.transcript.map((t, i) => (
+            <li key={i} className={t.speaker === 'me' ? 'me' : ''}>
+              <strong>{t.speaker === 'me' ? 'You' : t.speaker === 'them' ? who : 'Not sure who'}:</strong> {t.text}
+              {t.time && <span className="small muted"> {t.time}</span>}
+            </li>
+          ))}
+        </ol>
+      )}
+      <Field id="correct" label="Correct anything I got wrong" help={result.transcript ? 'Start each line with “Me:” or their name.' : 'This is the text as I have it.'}>
+        <textarea id="correct" value={text} maxLength={40000} onChange={(e) => setText(e.target.value)} />
+      </Field>
+      <Button variant="secondary" disabled={busy || !text.trim() || text === original} onClick={async () => {
+        setBusy(true); setError('');
+        // The corrected words replace the pictures; the AI looks again if it was allowed before.
+        const next: CheckInput = { ...input, chatText: text, images: [], askAI: !!input.aiConsent };
+        try {
+          setResult(await api.check(next));
+          setDraft(next);
+          window.scrollTo(0, 0);
+        } catch (e) { setError((e as Error).message); }
+        setBusy(false);
+      }}>{busy ? 'Checking…' : 'Check again with my corrections'}</Button>
+      <ErrorNote message={error} />
+    </details>
+  );
+}
 
 /** Lets someone who skipped the AI box (for example on a sample case) run it afterwards. */
 function AiAgain({ input, result }: { input: CheckInput; result: CheckResult }) {
@@ -161,7 +231,8 @@ export function Result() {
 
   const top = result.flags.slice(0, 5);
   const rest = result.flags.slice(5);
-  const quotes = result.flags.flatMap((f) => f.quotes.map((q) => q.replace(/^…|…$/g, '')));
+  const all = [...result.flags, ...result.general];
+  const { story } = result;
   const distress = showsDistress(result.messages.filter((m) => m.from === 'me').map((m) => m.text).join(' '));
   const payments = draft.payments ?? [];
   const caseData = caseFrom(draft, result, keepChat);
@@ -170,12 +241,9 @@ export function Result() {
     : result.reason === 'used_up' ? 'Try again tomorrow.'
     : result.reason === 'not_agreed' ? 'For a fuller check, tick the AI box further down.'
     : result.reason === 'unavailable' ? 'Try again a little later.'
-    : draft.ocrFailed || !result.messages.length ? 'Paste the words of the chat for a fuller check.'
+    : result.how.read === 'failed' || !result.messages.length ? 'Paste the words of the chat for a fuller check.'
     : 'Paste more of the chat for a fuller check.';
-  const why = result.level === 'unchecked' ? '' : whyCommon(result.flags);
-  const how = result.usedAI
-    ? `Checked by our rules and a Google AI.${result.ai ? ` AI checks left today: ${result.ai.left} of ${result.ai.limit}.` : ''}`
-    : draft.fromPictures ? 'Checked on your device and by our rules.' : 'Checked by our rules.';
+  const why = result.level === 'unchecked' ? '' : whyCommon(all);
   const download = async () => {
     try { await (await import('../lib/pdf')).downloadReport(caseData); setError(''); } catch { setError('I could not make the PDF. Please try again.'); }
   };
@@ -186,6 +254,11 @@ export function Result() {
         {sample && <p className="small muted">Sample case: {sample}. Everyone in it is made up.</p>}
         <StatusBanner level={result.level} />
         {distress && <CrisisNote />}
+        <HowCard how={result.how} />
+        <section className="card" aria-labelledby="understood">
+          <h2 id="understood">What I understood</h2>
+          <p>{story.summary}</p>
+        </section>
         {incomplete && (
           <Note warn>
             {result.soFar && <p><strong>So far: {result.soFar === 'low' ? 'no common warning signs' : 'some things worth checking'}.</strong> I am {result.confidence === 'low' ? 'not at all sure' : 'only partly sure'}, because {result.confidence === 'low' ? 'there is very little to go on' : 'the story is not clear to my rules'}.</p>}
@@ -193,41 +266,46 @@ export function Result() {
             <p><strong>Next: </strong>{nextStep}</p>
           </Note>
         )}
-        {draft.ocrFailed && !result.usedAI && <Note warn><p>I could not read one or more of your pictures.</p></Note>}
+        {draft.ocrFailed && !result.usedAI && <Note warn><p>Your device could not read one or more of your pictures. Pasting the words gives a fuller check.</p></Note>}
         {result.masked.length > 0 && <Note warn><p>I hid a {result.masked.join(' and a ')} before checking.</p></Note>}
         {result.notes.map((n) => <Note key={n}><p>{n}</p></Note>)}
       </div>
 
       {result.level !== 'unchecked' && (
         <section className="stack" aria-labelledby="why">
-          <h2 id="why">{top.length ? 'What I noticed' : 'What I looked for'}</h2>
+          <h2 id="why">{top.length || result.general.length ? 'What I noticed' : 'What I looked for'}</h2>
           {top.length ? <ul className="stack plain">{top.map((f) => <Reason key={f.id} flag={f} />)}</ul>
-            : <p>Requests for gift cards, crypto, secret or urgent payments, frozen-card stories and other common patterns. None showed up.</p>}
+            : <p>{result.general.length ? 'I found no warning words in the chat itself. See “Things to keep in mind”.' : 'Requests for gift cards, crypto, secret or urgent payments, frozen-card stories and other common patterns. None showed up.'}</p>}
           {rest.length > 0 && (
             <details>
               <summary>Show {rest.length} more warning {rest.length === 1 ? 'sign' : 'signs'}</summary>
               <ul className="stack plain">{rest.map((f) => <Reason key={f.id} flag={f} />)}</ul>
             </details>
           )}
-          {result.messages.length > 0 && result.flags.length > 0 && (
-            <details className="card">
-              <summary>See the warning signs in the conversation</summary>
-              <p className="small muted">Highlighted messages matched something above.</p>
-              <ul className="chat" tabIndex={0} aria-label="Conversation">
-                {result.messages.map((m, i) => {
-                  const flagged = m.from !== 'me' && quotes.some((q) => m.text.includes(q));
-                  return (
-                    <li key={i} className={`${m.from === 'me' ? 'me' : ''} ${flagged ? 'flagged' : ''}`}>
-                      <strong>{m.from === 'me' ? 'You' : (m.name ?? 'Them')}:</strong> {m.text}
-                      {flagged && <span className="sr-only"> (warning sign)</span>}
-                    </li>
-                  );
-                })}
-              </ul>
-            </details>
-          )}
         </section>
       )}
+
+      {story.timeline.length > 0 && (
+        <section className="stack" aria-labelledby="timeline">
+          <h2 id="timeline">How the requests changed</h2>
+          <ol className="card steps">
+            {story.timeline.map((t) => <li key={t.quote}><strong>{t.when}: {t.what}</strong><span>“{t.quote}”</span></li>)}
+          </ol>
+        </section>
+      )}
+
+      {(result.general.length > 0 || story.reassuring.length > 0 || story.unknowns.length > 0) && (
+        <section className="stack-sm" aria-labelledby="mind">
+          <h2 id="mind">Things to keep in mind</h2>
+          <ul>
+            {result.general.map((f) => <li key={f.id}><strong>{f.title}.</strong> {f.explain}{f.from.includes('you') && ' (From your answers.)'}</li>)}
+            {story.unknowns.map((u) => <li key={u}>Not shown in the chat: {u}</li>)}
+            {story.reassuring.map((r) => <li key={r.quote}>{r.point} (“{r.quote}”) This does not prove who they are.</li>)}
+          </ul>
+        </section>
+      )}
+
+      <ReadBack input={draft} result={result} />
 
       {why && (
         <section className="stack-sm" aria-labelledby="common">
@@ -239,13 +317,13 @@ export function Result() {
       <section className="stack" aria-labelledby="next">
         <h2 id="next">What to do now</h2>
         <div className="card">
-          <ol className="steps">{nextSteps(result.level, result.flags, nextStep).map((s) => <li key={s}>{s}</li>)}</ol>
+          <ol className="steps">{nextSteps(result.level, all, nextStep, story.amount).map((s) => <li key={s}>{s}</li>)}</ol>
         </div>
       </section>
 
       <section className="stack" aria-labelledby="ask">
         <h2 id="ask">Questions to ask them</h2>
-        <ul className="card">{questions(result.flags).map((q) => <li key={q}>{q}</li>)}</ul>
+        <ul className="card">{story.questions.map((q) => <li key={q}>{q}</li>)}</ul>
       </section>
 
       <div className="stack">
@@ -255,7 +333,7 @@ export function Result() {
         <Button variant="secondary" onClick={() => document.getElementById('pause')?.scrollIntoView()}>Pause for 24 hours</Button>
         <ButtonLink variant="secondary" to="/after-loss">I already sent money</ButtonLink>
         <ErrorNote message={error} />
-        <p className="small muted">{how} This is advice only. I cannot verify who anyone is.</p>
+        <p className="small muted">This is advice only. I cannot verify who anyone is.</p>
       </div>
 
       {result.reason === 'not_agreed' && <AiAgain input={draft} result={result} />}

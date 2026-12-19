@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ASK_FLAGS } from '../../shared/flags';
 import { maskSecrets } from '../../shared/mask';
 import { FUNDING_LABEL } from '../../shared/payments';
-import type { About, CheckInput, Funding } from '../../shared/types';
+import type { About, CheckInput, Funding, Image } from '../../shared/types';
 import { AiConsent } from '../components/AiConsent';
 import { Button, Choice, ErrorNote, Field, Loading, Note, StepIndicator, useLoad } from '../components/ui';
 import { api } from '../lib/api';
@@ -47,9 +47,9 @@ export function Check() {
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   const id = STEPS[step];
+  const [dragged, setDragged] = useState<number | null>(null);
   const secrets = maskSecrets(`${draft.chatText}\n${draft.readText ?? ''}`).found;
-  // Only when nothing at all could be read may the picture itself be offered to the AI.
-  const unreadable = !!draft.ocrFailed && !!draft.images?.length && !draft.readText?.trim() && !draft.chatText.trim();
+  const pictures = draft.images?.length ?? 0;
   const ai = status.data?.ai;
 
   useEffect(() => {
@@ -80,19 +80,33 @@ export function Check() {
     }
     input.value = ''; // only after reading: clearing it sooner can lose the file on Android
     const fresh = added.slice(draft.images?.length ?? 0);
-    set({ images: added });
+    set({ images: added, fromPictures: added.length > 0 });
     setError(problem);
     if (fresh.length) {
+      // Always read on the device too: it is the safety net when the AI cannot run.
       const texts = await readPictures(fresh);
-      const read = texts.filter(Boolean).join('\n');
-      setDraft((d) => ({
-        ...d,
-        fromPictures: true,
-        readText: [d.readText, read].filter(Boolean).join('\n'),
-        ocrFailed: d.ocrFailed || texts.some((t) => !t),
-      }));
+      fresh.forEach((image, i) => (image.read = texts[i]));
+      keep([...added]);
     }
     setReading(false);
+  }
+
+  /** The words box always follows the pictures, in their order. */
+  function keep(images: Image[]) {
+    set({
+      images,
+      readText: images.map((i) => i.read).filter(Boolean).join('\n'),
+      ocrFailed: images.some((i) => i.read === ''),
+      fromPictures: images.length > 0,
+      ...(images.length ? {} : { imageConsent: false }),
+    });
+  }
+
+  function move(from: number, to: number) {
+    const images = [...(draft.images ?? [])];
+    if (to < 0 || to >= images.length || from === to) return;
+    images.splice(to, 0, ...images.splice(from, 1));
+    keep(images);
   }
 
   async function next(e: FormEvent) {
@@ -102,10 +116,11 @@ export function Check() {
     setError('');
     try {
       const input = maskDraft(draft);
-      // Pictures stay on the device unless nothing could be read and the user said yes.
-      const send = unreadable && draft.imageConsent;
-      const result = await api.check({ ...input, images: send ? input.images : [], imageConsent: !!send });
-      setDraft({ ...input, images: [], imageConsent: false });
+      // The pictures themselves leave the device only with the tick.
+      const send = !!draft.imageConsent && pictures > 0 && ai?.state === 'ready';
+      const images = (input.images ?? []).map(({ mediaType, data }) => ({ mediaType, data }));
+      const result = await api.check({ ...input, images, imageConsent: send, aiConsent: pictures ? send : input.aiConsent });
+      setDraft({ ...input, images: [], imageConsent: false, aiConsent: pictures ? send : input.aiConsent });
       setResult(result);
       navigate('/result');
     } catch (err) {
@@ -139,41 +154,48 @@ export function Check() {
       {id === 'chat' && (
         <fieldset className="stack">{title('Add your conversation')}
           <p className="muted">Copy and paste the messages, or add screenshots. I never ask to sign in to your social accounts.</p>
-          <Field id="chat" label="Paste the messages" help="Put each message on its own line, with the name first if you can.">
-            <textarea id="chat" value={draft.chatText} maxLength={40000} onChange={(e) => set({ chatText: e.target.value })} placeholder={'Sam: Hello, how are you?\nMe: I am well, thank you.'} />
-          </Field>
-          {secrets.length > 0 && <Note warn role="status"><p>I spotted a {secrets.join(' and a ')}. I will hide it before anything is sent. Please never share these with anyone.</p></Note>}
-          <Field id="shots" label="Or add screenshots (up to 4)" help="Your pictures are read on your phone. You can check the words before anything is sent.">
+          <Field id="shots" label="Add screenshots (up to 6)" help="A screenshot is the best evidence. Add them in order, oldest first.">
             <input id="shots" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple disabled={reading} onChange={(e) => void addImages(e.target)} />
           </Field>
           {reading && <p role="status">Reading your picture on your phone. This can take a minute…</p>}
-          {(draft.images?.length ?? 0) > 0 && (
-            <ul className="row plain">
+          {pictures > 0 && (
+            <ol className="row plain">
               {draft.images!.map((img, i) => (
-                <li key={i} className="stack-sm">
+                <li key={img.data.slice(-40) + i} className="stack-sm" draggable={!reading}
+                  onDragStart={() => setDragged(i)} onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => { e.preventDefault(); if (dragged !== null) move(dragged, i); setDragged(null); }}>
                   <img className="thumb" src={`data:${img.mediaType};base64,${img.data}`} alt={`Screenshot ${i + 1}`} />
-                  <Button variant="text" disabled={reading} onClick={() => {
-                    const images = draft.images!.filter((_, n) => n !== i);
-                    set(images.length ? { images } : { images, readText: '', ocrFailed: false, fromPictures: false, imageConsent: false });
-                  }}>Remove<span className="sr-only"> screenshot {i + 1}</span></Button>
+                  {pictures > 1 && (
+                    <span className="row">
+                      <Button variant="text" disabled={reading || i === 0} onClick={() => move(i, i - 1)}>Earlier<span className="sr-only">: screenshot {i + 1}</span></Button>
+                      <Button variant="text" disabled={reading || i === pictures - 1} onClick={() => move(i, i + 1)}>Later<span className="sr-only">: screenshot {i + 1}</span></Button>
+                    </span>
+                  )}
+                  <Button variant="text" disabled={reading} onClick={() => keep(draft.images!.filter((_, n) => n !== i))}>Remove<span className="sr-only"> screenshot {i + 1}</span></Button>
                 </li>
               ))}
-            </ul>
+            </ol>
           )}
+          {pictures > 0 && ai && (ai.state === 'ready' ? (
+            <div className="card">
+              <Choice type="checkbox" name="imageConsent" checked={!!draft.imageConsent} onChange={(imageConsent) => set({ imageConsent })}>
+                Let Google’s free Gemini AI read my screenshot so the check is more accurate. Google may use free-tier content to improve its products. Cover names, bank details and passwords first if you can. (18 or over)
+              </Choice>
+              <p><strong>AI checks left today: {ai.left} of {ai.limit}</strong></p>
+            </div>
+          ) : (
+            <Note warn><p><strong>AI checks left today: {ai.left} of {ai.limit}.</strong> {ai.state === 'region' ? 'The AI is not available in your country (UK, EU, Switzerland).' : ai.state === 'used_up' ? 'You have used today’s AI checks.' : ai.state === 'busy_today' ? 'The AI is busy today.' : 'The AI is temporarily unavailable.'} Your device will read the screenshot instead. Pasting the words gives a fuller check.</p></Note>
+          ))}
           {!!draft.readText && (
-            <Field id="read" label="Here is what I read" help="Check it and fix anything I got wrong. Card and bank numbers are hidden.">
+            <Field id="read" label="Here is what I read" help="Read on your device. Fix anything I got wrong. Card and bank numbers are hidden.">
               <textarea id="read" value={draft.readText} maxLength={20000} onChange={(e) => set({ readText: e.target.value })} />
             </Field>
           )}
-          {unreadable && !reading && (ai?.state === 'ready' ? (
-            <div className="card">
-              <p>I could not read your picture on your phone. May I send this picture to Google’s free Gemini service to read it?</p>
-              <p className="small">Google may use it to improve its products and people there may read it. I cannot hide anything inside a picture, so only say yes if it shows no card, bank or ID numbers.</p>
-              <Choice type="checkbox" name="imageConsent" checked={!!draft.imageConsent} onChange={(imageConsent) => set({ imageConsent })}>Yes, send this picture (18 or over)</Choice>
-            </div>
-          ) : (
-            <Note warn><p>I could not read your picture on your phone, and it will not be sent anywhere. Please type or paste the words of the chat above.</p></Note>
-          ))}
+          {draft.ocrFailed && !reading && <Note warn><p>Your device could not read {pictures > 1 ? 'every picture' : 'the picture'}. Tick the box above for the AI to read it, or paste the words below.</p></Note>}
+          <Field id="chat" label="Or paste the messages" help="Put each message on its own line, with the name first if you can.">
+            <textarea id="chat" value={draft.chatText} maxLength={40000} onChange={(e) => set({ chatText: e.target.value })} placeholder={'Sam: Hello, how are you?\nMe: I am well, thank you.'} />
+          </Field>
+          {secrets.length > 0 && <Note warn role="status"><p>I spotted a {secrets.join(' and a ')}. I will hide it before anything is sent. Please never share these with anyone.</p></Note>}
         </fieldset>
       )}
 
@@ -242,7 +264,9 @@ export function Check() {
         </fieldset>
       )}
 
-      {id === 'funding' && <AiConsent status={status.data?.ai} checked={!!draft.aiConsent} onChange={(aiConsent) => set({ aiConsent })} />}
+      {id === 'funding' && (pictures > 0
+        ? <Note><p>{draft.imageConsent ? 'The AI will read your screenshot.' : 'Your screenshot stays on your device; the AI is not ticked.'}{ai && ` AI checks left today: ${ai.left} of ${ai.limit}.`}</p></Note>
+        : <AiConsent status={ai} checked={!!draft.aiConsent} onChange={(aiConsent) => set({ aiConsent })} />)}
 
       <ErrorNote message={error} />
       <div className="actions">

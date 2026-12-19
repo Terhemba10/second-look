@@ -261,3 +261,9 @@ details[open] > summary { margin-bottom: var(--s2); }
 @media print { .sidebar, .topbar, .actions { display: none; } }
 
 ul.card { padding-left: calc(var(--s3) + 1.25em); }
+
+.how { display: flex; gap: var(--s2); align-items: flex-start; max-width: none; margin: 0; }
+.how > svg { flex: none; width: 1.5rem; height: 1.5rem; margin-top: 0.15rem; }
+.how.ok > svg { color: var(--low-line); }
+.how.no > svg { color: var(--caution-line); }
+figure { margin: 0; }

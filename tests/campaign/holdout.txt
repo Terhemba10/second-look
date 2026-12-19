@@ -1,0 +1,72 @@
+# HOLD-OUT set (30%). Written before any campaign results. Do not read while changing rules or prompts.
+== h01 | romance-invest | UK | stop
+T: You looked tired on your photo, are you resting enough?
+T: My uncle gives me signals for a forex account. Put in £300 and I will do it with you
+== h02 | crypto-platform | US | stop
+T: Liquidity pool returns are 3% a day, I'll walk you through linking your wallet
+== h03 | gift-cards | US | stop
+T: Its the boss here, in a meeting. Purchase 5 gift cards for the team and text me the codes
+== h04 | frozen-card | UK | stop
+T: The bank has suspended my account and I'm stuck abroad. Could you send £450 by Faster Payments?
+== h05 | soldier | US | stop
+T: I'm on a UN mission, my general says the leave request needs a fee of $800
+== h06 | oil-rig | CA | stop
+T: Out on the offshore rig until March. My crane broke, I need $3,500 for repairs, please help me
+== h07 | ship-captain | UK | stop
+T: At sea I cannot reach my bank. Please pay the port release fee so I can get my funds
+== h08 | money-mule | UK | stop
+T: Receive this payment into your account and forward it to my friend, you keep fifty pounds
+== h09 | recovery | US | stop
+T: Our agency recovers lost savings. A small administration fee of $199 starts your case today
+== h10 | parcel-fee | CA | stop
+T: Your inheritance parcel is held at customs, a clearance charge of $750 will release it
+== h11 | medical | US | stop
+T: Mama needs an operation and the doctor's fees are $1,800, you're all I have
+== h12 | travel | UK | stop
+T: Once the travel fee is paid I can fly to meet you, I promise my love
+== h13 | deepfake-excuse | CA | stop
+T: The call froze again, my camera is broken. Anyway did you send the money for the permit?
+T: send $1200 today please
+== h14 | secrecy-urgency | US | warn
+T: don't tell your kids, they won't understand. we have to do this before midnight
+== h15 | never-meets | CA | warn
+T: I can't video, company rules. You are the love of my life, marry me
+== h16 | move-app | UK | warn
+T: message me on Signal, it's better than here. I'm falling for you already
+== h17 | grooming-slow | US | stop
+T: [Sun] how's your garden coming along?
+T: [Tue] I've been investing together with my cousin, very calm and steady
+T: [Fri] we could open an account for you too, just a small start
+== h18 | money-short | CA | warn
+T: i'm so embarrassed... could you lend me something till payday? anything helps
+== k01 | bill-split | UK | ok
+T: I've put the gas bill on the app, your share is £27.50
+M: cool, paying now
+== k02 | family | US | ok
+T: Grandma wants to know if you're coming for Thanksgiving
+M: Yes! Tell her I'll bring pie
+T: She says pumpkin please
+== k03 | couple | CA | ok
+T: We're low on groceries, can you grab some on the way home?
+M: On it
+T: thanks babe, love you
+== k04 | marketplace | UK | ok
+T: Is the bike still for sale? I can collect tonight and pay cash
+M: Yes, £90
+== k05 | charity | CA | ok
+T: Our school is doing a food drive, drop off any tins by Friday if you like
+M: Will do
+== k06 | news | UK | ok
+T: there's a piece on the news about crypto scams, worth a watch
+M: I saw it, scary stuff
+T: yeah my dad was asking about it
+== k07 | long-distance | US | ok
+T: Great video chat today. I met your roommate at last!
+M: She liked you
+T: See you in May, I've saved up for my flight
+== k08 | very-short | CA | ok
+T: k
+M: see u
+== k09 | tricky-loan | UK | ok
+T: The car loan finally got approved, picking it up Monday!
+M: Congrats!! Give me a ride

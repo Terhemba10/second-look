@@ -1,0 +1,19 @@
+// "How this was checked": the same words on the screen and in the PDF.
+import type { How } from './types.js';
+
+const READ: Record<How['read'], string> = {
+  gemini: 'Read by Google Gemini', device: 'Read on your device', typed: 'Typed text, no reading needed', failed: 'Could not read', none: 'No conversation was added',
+};
+const AI: Record<How['ai'], string> = {
+  ran: 'Ran', not_needed: 'Not needed: the rules were already clear', not_ticked: 'Not used: you did not tick the box',
+  region: 'Not used: not available in your country (UK, EU, Switzerland)', used_up: 'Not used: you have used today’s AI checks',
+  busy: 'Not used: AI is temporarily busy, try again later', unavailable: 'Not used: AI is temporarily unavailable',
+};
+
+export function howSteps(how: Pick<How, 'read' | 'rules' | 'ai'>) {
+  return [
+    { key: 'read', title: how.read === 'typed' ? 'Reading' : 'Screenshot read', text: READ[how.read], ok: how.read !== 'failed' && how.read !== 'none' },
+    { key: 'rules', title: 'Our scam-pattern rules', text: `Ran, found ${how.rules} ${how.rules === 1 ? 'sign' : 'signs'}`, ok: true },
+    { key: 'ai', title: 'AI analysis', text: AI[how.ai], ok: how.ai === 'ran' || how.ai === 'not_needed' },
+  ];
+}

@@ -3,9 +3,9 @@ import type { Image } from '../../shared/types';
 export const UNREADABLE = 'I couldn’t open that picture. Please take a new screenshot of the chat and try again.';
 export const TOO_BIG = 'That picture is too large for me. Please take a new screenshot of just the chat.';
 export const MAX_SIDE = 1600;
-export const MAX_IMAGES = 4;
-/** Base64 characters per picture: four of these must fit in one request. */
-const MAX_DATA = 1_000_000;
+export const MAX_IMAGES = 6;
+/** Base64 characters per picture: six of these must fit in one request. */
+const MAX_DATA = 650_000;
 
 export class PictureError extends Error {}
 
@@ -52,7 +52,7 @@ function encode(picture: Decoded, y: number, height: number): Image {
     ctx.fillStyle = '#fff'; // see-through parts would otherwise turn black in a JPEG
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(picture.source, 0, y, picture.width, height, 0, 0, canvas.width, canvas.height);
-    const [head, data] = canvas.toDataURL('image/jpeg', 0.85).split(',');
+    const [head, data] = canvas.toDataURL('image/jpeg', 0.8).split(',');
     if (!head.includes('image/jpeg') || !data) throw new PictureError(UNREADABLE);
     if (data.length <= MAX_DATA) return { mediaType: 'image/jpeg', data };
   }

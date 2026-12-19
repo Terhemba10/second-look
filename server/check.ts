@@ -1,8 +1,12 @@
 import { parseChat } from '../shared/chat.js';
 import { applyContext, confidenceFor, FlagBag, judgeable, levelFor, runRules, scanMessages } from '../shared/detect.js';
 import { maskSecrets } from '../shared/mask.js';
-import type { Blocked, CheckInput, CheckResult, Message } from '../shared/types.js';
-import { type Analyzer, stripIdentifiers, verifiedQuote } from './ai.js';
+import type { Blocked, CheckInput, CheckResult, FlagHit, Message, TranscriptLine } from '../shared/types.js';
+import type { z } from 'zod';
+import { questions, whyHere } from '../shared/advice.js';
+import { cleanAi, findQuote, norm } from '../shared/evidence.js';
+import { amounts, buildStory, claimsIn } from '../shared/story.js';
+import { AnalysisSchema, type Analyzer, stripIdentifiers } from './ai.js';
 
 /** Masks every free-text field. Returns a copy that is safe to store or send onwards. */
 export function maskInput(input: CheckInput) {
@@ -26,17 +30,42 @@ export function maskInput(input: CheckInput) {
   return { clean, found: [...found] };
 }
 
-/** A picture may only be read by the AI if the user said so and there are no words to go on. */
-const picturesFor = (input: CheckInput) => (input.imageConsent && !input.chatText.trim() ? (input.images ?? []) : []);
+/** Screenshots go to the AI only with the user's permission. */
+export const picturesFor = (input: CheckInput) => (input.imageConsent ? (input.images ?? []) : []);
 
-/** What the rules make of it on their own, and so whether the AI is wanted at all. */
+/** Whether the AI is wanted: to read screenshots, on request, or because the rules are unsure. */
 export function assess(input: CheckInput) {
   const { clean } = maskInput(input);
   const messages = parseChat(clean.chatText, clean.about.name);
   const flags = runRules(clean, messages).list();
-  const needsAI = picturesFor(clean).length > 0 ||
+  const needsAI = picturesFor(clean).length > 0 || (!!clean.askAI && messages.length > 0) ||
     (messages.length > 0 && judgeable(messages, flags) && confidenceFor(messages, flags) !== 'high');
   return { needsAI };
+}
+
+/** Keeps only quotes that are really in what was read, and says who spoke them. */
+function ground(flags: FlagHit[], messages: Message[], theirName: string) {
+  const red: FlagHit[] = [];
+  const general: FlagHit[] = [];
+  const theirs = messages.filter((m) => m.from !== 'me');
+  for (const f of flags) {
+    const quotes: string[] = [];
+    const speakers: string[] = [];
+    for (const raw of f.from.includes('chat') || f.from.includes('ai') ? f.quotes : []) {
+      for (const m of theirs) {
+        const found = findQuote(raw, m.text);
+        if (!found) continue;
+        if (!quotes.some((q) => norm(q).includes(norm(found)) || norm(found).includes(norm(q)))) {
+          quotes.push(found);
+          speakers.push(m.name && !/^them$/i.test(m.name) ? m.name : m.from === 'them' ? theirName : '');
+        }
+        break;
+      }
+    }
+    if (quotes.length) red.push({ ...f, quotes, speakers, why: f.why || whyHere(f, speakers[0] || theirName || 'they') });
+    else general.push({ ...f, quotes: [], phrases: [] });
+  }
+  return { red, general };
 }
 
 /**
@@ -49,54 +78,92 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
   const notes: string[] = [];
   const met = clean.facts.metInPerson === 'yes';
   const images = picturesFor(clean);
+  const typed: Message[] = parseChat(clean.chatText, clean.about.name);
+  const names = [clean.about.name ?? '', ...typed.filter((x) => x.from !== 'me').map((x) => x.name ?? '')].filter((n) => n && !/^them$/i.test(n));
 
-  let messages: Message[] = parseChat(clean.chatText, clean.about.name);
-  const bag = new FlagBag();
-  scanMessages(messages, met, bag);
-
-  let usedAI = false;
+  let out: z.output<typeof AnalysisSchema> | undefined;
   let fallbackReason: string | undefined;
   if (analyzer && assess(input).needsAI) {
     try {
-      const names = [clean.about.name ?? '', ...messages.filter((x) => x.from !== 'me').map((x) => x.name ?? '')].filter(Boolean);
-      const sent = messages.map((x) => ({ from: x.from, text: stripIdentifiers(x.text, names) }));
-      const out = await analyzer({ input: { ...clean, images }, messages: sent });
-      usedAI = true;
-      if (images.length) {
-        const transcript: Message[] = out.transcript.map((t) => ({ from: t.from, text: maskSecrets(t.text).text }));
-        scanMessages(transcript, met, bag);
-        messages = [...messages, ...transcript];
-      }
-      const theirs = messages.filter((x) => x.from !== 'me').map((x) => x.text);
-      // The AI saw the stripped text, so a quote may contain "[name]".
-      const theirText = [...theirs, ...theirs.map((t) => stripIdentifiers(t, names))];
-      for (const f of out.findings) {
-        const quote = verifiedQuote(f.quote, theirText);
-        if (quote) bag.add(f.flagId, 'ai', quote);
-      }
+      const sent = typed.map((x) => ({ from: x.from, text: stripIdentifiers(x.text, names) }));
+      out = AnalysisSchema.parse(await analyzer({ input: { ...clean, images }, messages: sent }));
     } catch (err) {
       // Only our own short messages reach the screen, never a parser or library error.
-      fallbackReason = err instanceof Error && err.message.startsWith("The AI") ? err.message : "The AI check failed";
+      fallbackReason = err instanceof Error && err.message.startsWith("The AI") ? err.message : 'The AI check failed';
     }
+  }
+  const usedAI = !!out;
+
+  const theirName = clean.about.name?.trim() || (images.length ? maskSecrets(out?.other_name ?? '').text.slice(0, 40) : '') || names[0] || '';
+  const transcript: TranscriptLine[] = images.length && out
+    ? out.transcript.slice(0, 300).map((t) => ({ speaker: t.speaker, text: maskSecrets(t.text).text, time: t.time.slice(0, 30) }))
+    : [];
+  const read: (Message & { time?: string })[] = transcript.map((t) => ({
+    from: t.speaker, name: t.speaker === 'them' ? theirName || undefined : undefined, text: t.text, time: t.time,
+  }));
+
+  // The rules look at what the AI read AND at what the device read, so neither can hide a sign from them.
+  const bag = new FlagBag();
+  scanMessages(read, met, bag);
+  scanMessages(typed, met, bag);
+  const messages = read.length ? read : typed;
+  const all = [...read, ...typed];
+  const theirs = all.filter((x) => x.from !== 'me').map((x) => x.text);
+  const inTheirs = (quote: string) => theirs.map((t) => findQuote(quote, t)).find(Boolean) ?? undefined;
+
+  const why = new Map<string, string>();
+  for (const f of out?.red_flags ?? []) {
+    // The AI saw names stripped out of typed text, so a quote may contain "[name]".
+    const stripped = theirs.find((t) => findQuote(f.quote, stripIdentifiers(t, names)));
+    const quote = inTheirs(f.quote) ?? stripped;
+    if (!quote) continue; // an invented quote drops the flag
+    bag.add(f.flagId, 'ai', quote);
+    const explained = cleanAi(f.explanation, 240);
+    if (explained) why.set(f.flagId, explained.replace(/\[name\]/g, theirName || 'they'));
   }
 
   applyContext(clean, bag);
-  const flags = bag.list();
-  const merged = levelFor(flags); // the AI can only have added flags, so this is never below the rules alone
-  const confidence = confidenceFor(messages, flags);
+  const hits = bag.list().map((f) => ({ ...f, why: why.get(f.id) }));
+  const { red: flags, general } = ground(hits, all, theirName);
+  const merged = levelFor(hits); // the AI can only have added flags, so this is never below the rules alone
+  const confidence = confidenceFor(all, hits);
 
   // Never show a verdict that nothing was able to judge.
   let level: CheckResult['level'] = merged;
-  if (!judgeable(messages, flags)) level = 'unchecked';
+  if (!judgeable(all, hits)) level = 'unchecked';
   else if (!usedAI && merged !== 'stop' && confidence !== 'high') level = 'partial';
 
-  if (images.length && !usedAI) notes.push('I could not read your picture this time.');
-  if (!messages.length && !images.length) notes.push('You did not add a conversation, so I only checked your answers.');
+  if (!messages.length && !input.images?.length && !clean.fromPictures) notes.push('You did not add a conversation, so I only checked your answers.');
   if (!met) notes.push('You have not met in person. Do not send money until you have.');
 
+  const built = buildStory(messages, flags, { name: theirName, platform: clean.platform, speakers: read.length > 0 || typed.some((m) => m.from !== 'unknown') });
+  const claims = claimsIn(messages);
+  const aiSummary = cleanAi(out?.summary).replace(/\[name\]/g, theirName || 'they');
+  const aiQuestions = (out?.questions_to_ask ?? []).map((q) => cleanAi(q, 200)).filter((q) => q.endsWith('?') && !q.includes('[') && !/video/i.test(q)).slice(0, 2);
+  const story = {
+    summary: aiSummary.length > 40 ? aiSummary : built.summary,
+    timeline: built.timeline,
+    claims,
+    amount: amounts(messages).at(-1) ?? '',
+    questions: aiQuestions.length === 2 ? [...aiQuestions, questions(flags, claims)[2]] : questions(flags, claims),
+    reassuring: level === 'low' ? (out?.reassuring_points ?? []).flatMap((r) => {
+      const quote = all.map((m) => findQuote(r.quote, m.text)).find(Boolean);
+      const point = cleanAi(r.point, 160);
+      return quote && point ? [{ point, quote }] : [];
+    }).slice(0, 2) : [],
+    unknowns: (out?.unknowns ?? []).map((u) => cleanAi(u, 160)).filter((u) => u.length > 8).slice(0, 3),
+  };
+
+  const sentPictures = images.length > 0 && usedAI;
   const wanted = level === 'partial' || level === 'unchecked';
   return {
-    level, soFar: level === 'partial' ? merged : undefined, confidence, flags, notes, usedAI,
+    level, soFar: level === 'partial' ? merged : undefined, confidence, flags, general, story, notes, usedAI,
+    how: {
+      read: sentPictures ? 'gemini' : clean.fromPictures || input.images?.length ? (clean.chatText.trim() ? 'device' : 'failed') : typed.length ? 'typed' : 'none',
+      rules: flags.length + general.length,
+      ai: usedAI ? 'ran' : reason ? 'unavailable' : fallbackReason ? 'busy' : 'not_needed',
+    },
+    transcript: transcript.length ? transcript : undefined,
     reason: wanted && !usedAI ? (reason?.code ?? (fallbackReason ? 'unavailable' : undefined)) : undefined,
     fallbackReason: wanted && !usedAI ? (reason?.text ?? fallbackReason) : undefined,
     masked: found, messages,

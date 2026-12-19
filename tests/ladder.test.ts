@@ -20,7 +20,7 @@ const EVERYDAY = input({ facts: { metInPerson: 'yes' }, chatText: 'Priya: That w
 const AMBIGUOUS = input({ chatText: 'Sam: I have been thinking about you all day, my darling.\nMe: That is sweet.\nSam: I am a bit short this month. Could you help me out a little?' });
 const PICTURE = { mediaType: 'image/jpeg' as const, data: Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 10, 0, 10, 1, 1, 0x11, 0]).toString('base64') };
 
-const quiet: Analyzer = async () => ({ transcript: [], findings: [] });
+const quiet: Analyzer = async () => ({ transcript: [], red_flags: [] });
 function app(analyze: Analyzer = quiet, extra: Parameters<typeof testApp>[1] = {}) {
   const analyzer = vi.fn(analyze);
   const { call } = testApp(db, { analyzer, aiDailyLimit: 3, aiGlobalCap: 100, trustProxy: true, ...extra });
@@ -70,7 +70,7 @@ describe('when the AI takes over', () => {
   });
 
   it('can raise the result', async () => {
-    const { check } = app(async () => ({ transcript: [], findings: [{ flagId: 'card_frozen', quote: 'I am a bit short this month' }] }));
+    const { check } = app(async () => ({ transcript: [], red_flags: [{ flagId: 'card_frozen', quote: 'I am a bit short this month' }] }));
     expect(await check(AMBIGUOUS)).toMatchObject({ level: 'stop', usedAI: true });
   });
 
@@ -104,10 +104,10 @@ describe('when the AI takes over', () => {
 });
 
 describe('unreadable pictures', () => {
-  const unread = input({ images: [PICTURE], aiConsent: false });
+  const unread = input({ images: [PICTURE], aiConsent: false, fromPictures: true });
 
   it('sends the picture only with specific consent', async () => {
-    const { check, analyzer } = app(async () => ({ transcript: [{ from: 'them', text: 'Please buy two gift cards for me today' }], findings: [] }));
+    const { check, analyzer } = app(async () => ({ transcript: [{ speaker: 'them', text: 'Please buy two gift cards for me today' }], red_flags: [] }));
     expect(await check({ ...unread, imageConsent: true })).toMatchObject({ level: 'stop', usedAI: true, ai: { left: 2 } });
     expect(analyzer.mock.calls[0][0].input.images).toHaveLength(1);
   });
@@ -118,10 +118,10 @@ describe('unreadable pictures', () => {
     expect(analyzer).not.toHaveBeenCalled();
   });
 
-  it('never sends a picture when there are words to go on, or from the UK', async () => {
+  it('sends the ticked picture even when the device read words, but never from the UK', async () => {
     const { check, analyzer } = app();
     await check({ ...AMBIGUOUS, images: [PICTURE], imageConsent: true });
-    expect(analyzer.mock.calls[0][0].input.images).toEqual([]);
+    expect(analyzer.mock.calls[0][0].input.images).toHaveLength(1);
     expect(await check({ ...unread, imageConsent: true }, 'GB')).toMatchObject({ level: 'unchecked', reason: 'region' });
     expect(analyzer).toHaveBeenCalledTimes(1);
   });
@@ -130,7 +130,7 @@ describe('unreadable pictures', () => {
 describe('the AI can only add', () => {
   it('cannot lower the rules’ result', async () => {
     // Medium confidence, so the AI runs; it answers that nothing is wrong.
-    const { check, analyzer } = app(async () => ({ transcript: [], findings: [], level: 'low', verdict: 'fine' }) as never);
+    const { check, analyzer } = app(async () => ({ transcript: [], red_flags: [], level: 'low', verdict: 'fine' }) as never);
     const r = await check(AMBIGUOUS);
     expect(analyzer).toHaveBeenCalled();
     expect(r.level).toBe('caution');

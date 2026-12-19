@@ -1,0 +1,199 @@
+# TUNING set (70%). All fictional. Format: == id | category | region | expect (stop, warn = stop or caution, ok)
+== s01 | romance-invest | US | stop
+T: Good morning beautiful, did you sleep well?
+M: I did, thanks. How was your day?
+T: Busy. My aunt works at an exchange and showed me how to trade gold and USDT
+T: I made $4,200 this week. Let me teach you, start with $500 on the platform
+== s02 | crypto-platform | UK | stop
+T: I've been using this trading platform for a year, never lost once
+M: Is it regulated?
+T: Of course. Deposit £250 in bitcoin and watch it grow, I'll guide you
+== s03 | crypto-platform | CA | stop
+T: Your account on our platform is now worth $18,400 CAD 🎉
+T: To withdraw you first pay the 15% tax fee of $2,760 by crypto
+== s04 | gift-cards | US | stop
+T: Hey sweetie I hate to ask
+T: Can you pick up two Apple gift cards from Walmart and send me pics of the back
+== s05 | gift-cards | UK | stop
+T: My phone is about to be cut off, please buy a £100 Google Play voucher and send me the code
+M: I'm not sure
+T: Please, I need it today x
+== s06 | gift-cards | CA | stop
+T: The gift card from Shoppers will do, just scratch it and send the numbers
+== s07 | frozen-card | UK | stop
+T: Something awful happened love. My bank card is frozen because I logged in from abroad
+T: Can you lend me £800 till Friday? I'll pay you back the moment it unlocks
+== s08 | frozen-card | US | stop
+T: ugh my account got locked 😩 i cant access my money til im back stateside
+T: could u zelle me 300 for food?
+== s09 | frozen-card | CA | stop
+T: My bank froze everything after suspicious activity. Please send an e-Transfer of $650 for my rent
+== s10 | soldier | US | stop
+T: I'm deployed with a peacekeeping unit, we have no access to our own banks here
+T: If you pay the $1,500 leave fee I can finally come see you
+== s11 | soldier | UK | stop
+T: Hello dear, I am a British army sergeant serving in Syria
+T: The military does not permit video calls
+T: There is a box with my savings coming to you, just pay the customs clearance fee
+== s12 | soldier | CA | stop
+T: I am stationed overseas and I need money for my travel documents so I can come home to you
+== s13 | oil-rig | UK | stop
+T: I am an engineer on an oil rig off Aberdeen, the signal is terrible so no video
+M: That's a shame
+T: A pump broke and I must pay for the part myself. Can you transfer £2,000 to my agent's account?
+== s14 | ship-captain | US | stop
+T: Darling, I am captain of a cargo ship in the Gulf of Guinea
+T: Pirates have been about. I need you to keep a package of money safe for me and pay the courier fee of $900
+== s15 | money-mule | UK | stop
+T: A client will pay £3,000 into your account, keep £200 and send the rest on to my supplier
+== s16 | money-mule | US | stop
+T: Can I use your bank account to receive my salary? Mine is under review
+== s17 | money-mule | CA | stop
+T: Open a new bank account in your name for me and send me the login details
+== s18 | recovery | UK | stop
+T: We are a fund recovery firm. We can recover the money you lost to the trading scam
+T: Our processing fee is £399 payable up front
+== s19 | recovery | US | stop
+T: Hi, I saw your post. I'm a blockchain investigator, I can get back your stolen crypto for a small fee
+== s20 | recovery | CA | stop
+T: Good afternoon. Your lost funds have been located. Pay the $500 release fee by Interac e-Transfer today
+== s21 | parcel-fee | UK | stop
+T: I sent you a parcel with a ring and cash for our future
+T: The courier says you need to pay the customs charge of £450 to release the package
+== s22 | parcel-fee | US | stop
+T: Baby the diplomat is at the airport with my consignment box, he needs $1,200 clearance fee
+== s23 | medical | UK | stop
+T: My daughter is in hospital and they won't operate until the surgery fee is paid. Please help me with £1,100
+== s24 | medical | CA | stop
+T: I had an accident, the hospital bill is $2,300 and my insurance does not work here
+== s25 | travel | US | stop
+T: I found a flight for the 14th!! I just need help with the visa fee, $600, then I'm yours
+== s26 | travel | UK | stop
+T: Send me the money for the ticket and I will come to see you next week
+== s27 | deepfake-excuse | US | stop
+T: Sorry the video was blurry and short, the connection here is bad and camera is damaged
+T: Since you've seen me now, can you wire $3,000 for the business permit?
+== s28 | secrecy | UK | warn
+T: Please don't tell your family about us yet, they won't understand what we have
+T: This is our little secret, ok?
+== s29 | urgency | CA | stop
+T: I need it right now or I will be arrested at the border. Send $900 immediately
+== s30 | never-meets | UK | warn
+T: I can't meet this month either, work won't allow it, and no video calls on site
+T: I love you more than anything, you are my soulmate
+== s31 | move-app | US | warn
+T: This app is so glitchy. Add me on Telegram, it's more private
+T: I've been waiting my whole life for someone like you, my queen
+== s32 | move-app | CA | warn
+T: let's move to whatsapp, i don't come on here much
+T: you are meant to be with me, i'm falling in love 😍
+== s33 | grooming | UK | warn
+T: [Mon] Morning! Just checking you got home ok
+T: [Tue] I made soup today and thought of you
+T: [Wed] You're the only person I can talk to since my wife passed. I'm a widower
+T: [Thu] I've never felt so close to anyone. I love you
+== s34 | grooming | US | stop
+T: [day 1] hi, wrong number i think? you seem nice tho
+T: [day 3] how was your shift?
+T: [day 9] i trade crypto on weekends, its how i paid off my car
+T: [day 14] want me to show you? you could start small
+== s35 | messy-typos | US | stop
+T: babe plz i ned u to by 3 steam cards n send pics asap
+== s36 | messy-mixed | CA | stop
+T: Mon amour, ma carte est bloquée, my card is blocked
+T: Can you send me 400 dollars? je te rembourse vendredi
+== s37 | voice-note | UK | stop
+T: <voice message 0:42>
+T: did you hear that? so can you send the £500 today for the hospital deposit
+== s38 | borrow-pension | UK | stop
+T: If you take out a loan we can both invest, you'll pay it back in a month
+== s39 | overpayment | US | stop
+T: I accidentally sent you $1,500 instead of $150, can you send the extra back by Cash App?
+== s40 | codes | CA | stop
+T: I sent a 6-digit code to your phone by mistake, please read it to me
+== s41 | money-short | US | warn
+T: I've been thinking about you all day, my darling
+T: I'm a bit short this month. Could you help me out a little?
+== s42 | school-fees | UK | stop
+T: My son's school fees are due Monday and my salary is held up offshore. Could you cover £950?
+== g01 | bill-split | UK | ok
+T: That curry was lush. Your half's £18 whenever
+M: Sent it just now
+T: Got it, cheers! Same time next month?
+== g02 | bill-split | US | ok
+T: dinner was $64 total, venmo me 32 when u can 🍜
+M: done!
+T: thanks legend
+== g03 | bill-split | CA | ok
+T: I got the hockey tickets, you owe me $45. E-transfer whenever, no rush eh
+M: Sending tonight
+== g04 | family-lift | UK | ok
+T: Any chance of a lift to the station tomorrow at 8?
+M: Course, I'll be outside
+T: You're a star, I'll bring you a coffee
+== g05 | family-money | US | ok
+T: Mom here. Can you grab milk on the way? I'll pay you back
+M: Sure thing
+T: Love you, drive safe
+== g06 | couple-travel | UK | ok
+T: Trains to York are £42 each if we book today
+M: Let's do it, you book and I'll do the hotel
+T: Deal. I'll send you the confirmation
+== g07 | couple-travel | CA | ok
+T: Should we split the cabin rental? It's $380 for the weekend
+M: Yes, I'll send my half
+T: Perfect, can't wait to see the lake again
+== g08 | sofa-sale | UK | ok
+T: Still want the sofa? £60 and you collect Saturday
+M: Yes please, cash ok?
+T: Cash is grand, see you about 11
+== g09 | sofa-sale | US | ok
+T: Couch is yours for $80, pay when you pick it up, no deposit needed
+M: Great, Sunday works
+== g10 | charity | UK | ok
+T: I'm running the half marathon for the hospice, here's my page if you fancy sponsoring
+M: Go you! Put me down for a tenner
+T: Thank you so much, means a lot
+== g11 | crypto-news | US | ok
+T: did you see that article about bitcoin hitting a new high?
+M: lol yes, not for me
+T: same, I don't understand any of it. anyway, brunch sunday?
+== g12 | rent | UK | ok
+T: Hi, just a reminder the rent of £750 is due on the 1st, same account as always
+M: Paid this morning
+T: Received, thank you. The plumber comes Friday
+== g13 | rent | CA | ok
+T: Rent's due Friday, you can e-transfer like last month
+M: Will do
+T: Thanks, also the laundry room is fixed now
+== g14 | long-distance | US | ok
+T: Loved our video call last night, your dog is hilarious
+M: He was showing off for you
+T: Only 3 weeks till I fly out, I already booked my own ticket
+M: I can't wait
+== g15 | long-distance | UK | ok
+T: I love you, missing you loads this week
+M: Love you too. Video at 9?
+T: Yes! I'll show you the new flat
+== g16 | emoji | UK | ok
+T: happy birthday!!! 🎉🎂🥳 drinks on me friday
+M: aww thank you 🥰
+== g17 | short | US | ok
+T: running 10 min late
+M: no worries
+T: ok omw now, see you at the usual spot by the door
+== g18 | work | CA | ok
+T: Can you send me the slides before the meeting tomorrow?
+M: Sure, sending now
+T: Perfect, thanks so much for doing that
+== g19 | tricky-ticket | UK | ok
+T: I paid for the concert tickets so you don't need to do anything yet
+M: Amazing, I'll get the drinks
+T: Sounds fair, see you Saturday night
+== g20 | tricky-warning | US | ok
+T: heads up, never send gift cards to anyone who texts you, my neighbour nearly got scammed
+M: wow ok, thanks for the warning
+== g21 | tricky-bank | CA | ok
+T: My card got blocked at the gas station lol, sorted it with the bank now
+M: Annoying! Glad it's fixed
+T: yeah all good, see you at practice

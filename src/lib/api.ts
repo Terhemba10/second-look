@@ -6,7 +6,8 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
   try {
     res = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      // The time zone is only used to decide whether the AI may be offered if the country is unknown.
+      headers: { 'X-Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone ?? '', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {

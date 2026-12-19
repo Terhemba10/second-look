@@ -2,7 +2,7 @@ import type { AiStatus } from '../../shared/types';
 import { Choice, Note } from './ui';
 
 export const AI_NOTICE = 'Your text will be sent to Google’s free Gemini service. On the free tier, Google may use it to improve its products. Don’t include names, bank details or passwords.';
-const WHEN = 'I only ask it when my own rules are not sure. Only words are sent, never your screenshots.';
+const WHEN = 'For typed text, I only ask it when my own rules are not sure.';
 
 /** The box that must be ticked before anything goes to the AI, plus what to expect when it cannot run. */
 export function AiConsent({ status, checked, onChange }: { status: AiStatus | undefined; checked: boolean; onChange: (on: boolean) => void }) {

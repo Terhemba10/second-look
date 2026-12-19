@@ -1,4 +1,4 @@
-// The words around a result: why the pattern is common, what to do, and what to ask. Fixed text only.
+// The words around a result, chosen by what was found in this chat.
 import { CORE_RULE } from './flags.js';
 import type { FlagHit, Verdict } from './types.js';
 
@@ -20,34 +20,76 @@ export function whyCommon(flags: FlagHit[]): string {
   return WHY.find(([ids]) => ids.some((id) => found.has(id)))?.[1] ?? '';
 }
 
-const PAUSE = 'Take the 24-hour pause. Real problems can usually wait a day.';
-const TRUSTED = 'Ask someone you trust to read the chat with you.';
-const BANK = 'If you have already paid, contact your bank today.';
+// Why a sign matters, said around the words that set it off.
+const HERE: Record<string, string> = {
+  gift_cards: 'gift card codes are spent within minutes and cannot be got back', money_mule: 'money passing through your account may be stolen, and you could be held responsible',
+  create_account: 'an account in your name can be used for crime that leads back to you', share_details: 'with these, someone can get into your money or pretend to be you',
+  crypto: 'money sent as crypto or to a trading platform is very hard to recover', card_frozen: 'a frozen card with a promise to repay is a well-known way of getting your money',
+  cant_access_card: 'it gives a reason why only your money will do', release_fee: 'real prizes, parcels and payouts do not need you to pay first',
+  recovery: 'a fee to get lost money back is usually a second loss', overpayment: 'the first payment can bounce after you have sent the “extra” back',
+  borrow: 'borrowed or retirement money is the hardest to replace', travel: 'money for visits and leave is often followed by another problem',
+  tickets: 'someone you have not met can take ticket money and never travel', medical: 'a sudden bill puts pressure on you to pay before checking',
+  school_fees: 'you cannot easily check the child, the school or the bill', money_request: 'you are being asked for money and the chat alone cannot show the reason is true',
+  secrecy: 'it keeps away the people who might help you notice something', urgency: 'hurry stops you from checking',
+  cant_meet: 'you have no way to see who you are talking to', story_type: 'this kind of job or story is often used to explain why someone is far away',
+  fast_love: 'strong feelings very early can make a later request hard to refuse', moved_app: 'leaving the first app removes its safety checks',
+  growing_payments: 'repeat requests tend to grow', story_mismatch: 'details that change are worth checking',
+};
 
-/** Three to five calm steps. `next` is how to get a fuller check, when this one was not complete. */
-export function nextSteps(level: Verdict, flags: FlagHit[], next = ''): string[] {
-  const found = new Set(flags.map((f) => f.id));
-  if (level === 'stop') {
-    const never = found.has('share_details') || found.has('create_account') || found.has('money_mule')
-      ? 'Do not share codes, ID or account details, and do not move money for them.'
-      : 'Do not send gift cards or cryptocurrency.';
-    return ['Do not send anything today.', PAUSE, TRUSTED, never, BANK];
-  }
-  if (level === 'caution') return ['Do not send anything today.', PAUSE, TRUSTED, 'Check their story yourself, using phone numbers and websites you find on your own.', BANK];
-  if (level === 'low') return [CORE_RULE, 'If they start asking for money, or something changes, check again.', TRUSTED];
-  return [...(next ? [next] : []), 'Do not send money while you are still unsure.', TRUSTED, BANK];
+export function whyHere(flag: FlagHit, who: string): string {
+  const phrase = (flag.phrases[0] ?? flag.quotes[0] ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const reason = HERE[flag.id];
+  return reason && phrase ? `When ${who} wrote “${phrase}”, it matters because ${reason}.` : flag.explain;
 }
 
-export function questions(flags: FlagHit[]): string[] {
+const PAUSE = 'Take the 24-hour pause. Real problems can usually wait a day.';
+const TRUSTED = 'Ask someone you trust to read this chat with you.';
+const BANK = 'If you have already paid, contact your bank today.';
+const THIRD_PARTY = /\b(friend|agent|lawyer|solicitor|manager|courier|assistant|accountant|colleague)([’']?s)? (bank )?account\b/i;
+const MONEY = ['money_request', 'card_frozen', 'cant_access_card', 'travel', 'tickets', 'medical', 'school_fees', 'romance_money'];
+
+/** Three to five calm steps about what is in this chat. `next` is how to get a fuller check. */
+export function nextSteps(level: Verdict, flags: FlagHit[], next = '', amount = ''): string[] {
   const found = new Set(flags.map((f) => f.id));
-  const second = found.has('cant_access_card') || found.has('card_frozen') || found.has('money_request') || found.has('money_mule')
-    ? 'Why can you not use your own account or card, and who else could help you?'
-    : found.has('crypto')
-      ? 'Which company runs this platform, so I can look it up myself before doing anything?'
-      : 'What is the name of the place you work or live, so I can find its number myself?';
-  return [
-    'Can we have a live video call now, where you do something I choose? (Even this is not proof.)',
-    second,
-    'Are you happy for me to talk this over with my family or a friend first?',
+  if (level === 'low') return [CORE_RULE, 'If they start asking for money, or something changes, check again.', TRUSTED];
+  const about: [boolean, string][] = [
+    [found.has('gift_cards'), 'Do not buy the gift cards, and do not send photos or numbers from any you have bought.'],
+    [found.has('recovery') || found.has('release_fee'), `Do not pay ${amount ? `the ${amount}` : 'any fee'} to release or get back money. Honest help does not start with a fee to a stranger.`],
+    [found.has('money_mule') || found.has('create_account') || found.has('overpayment'), 'Do not receive, move or return money for them, and do not open accounts for them.'],
+    [found.has('share_details'), 'Do not share codes, ID or bank details. If you already have, tell your bank.'],
+    [THIRD_PARTY.test(flags.flatMap((f) => f.quotes).join(' ')), 'They want you to pay into someone else’s account. That hides where the money goes, so do not pay it.'],
+    [found.has('crypto'), 'Do not buy or send crypto, and do not add money to their platform.'],
+    [MONEY.some((id) => found.has(id)), `Do not send ${amount ? `the ${amount}` : 'any money'} today.`],
+    [found.has('secrecy'), 'They asked you to keep this quiet. Do the opposite and tell someone.'],
+    [found.has('urgency'), `They are pushing you to hurry. ${PAUSE}`],
   ];
+  const specific = about.filter(([when]) => when).map(([, step]) => step);
+  if (level === 'partial' || level === 'unchecked') {
+    return [...(next ? [next] : []), ...(specific.length ? specific.slice(0, 2) : ['Do not send money while you are still unsure.']), TRUSTED, BANK];
+  }
+  const steps = specific.slice(0, 3);
+  if (!found.has('urgency')) steps.push(PAUSE);
+  return [...steps, TRUSTED, BANK].slice(0, 5);
+}
+
+const BY_CLAIM: Record<string, string> = {
+  soldier: 'Which unit are you with, and how can I contact its welfare office myself? (Armies do not charge for leave or flights home.)',
+  recovery: 'Which regulator are you registered with, so I can find your firm and its number myself?',
+  trader: 'Is this platform on a financial regulator’s register, and what is its registration number?',
+  rig: 'Which company runs your rig, so I can ring its head office and ask how staff are paid?',
+  medic: 'Which hospital or clinic do you work for, so I can ring it on a number I find myself?',
+  engineer: 'Which company employs you, and why can it not help with this?',
+  widow: 'Would you be happy to meet someone in my family before anything else happens?',
+};
+const VIDEO = 'Can we have a live video call where you do something I choose? (Even this is not proof.)';
+
+/** Three questions that fit what they claim and ask. The video call one is always there. */
+export function questions(flags: FlagHit[], claims: string[] = []): string[] {
+  const found = new Set(flags.map((f) => f.id));
+  const out = claims.map((c) => BY_CLAIM[c]).filter(Boolean).slice(0, 1);
+  if (found.has('card_frozen') || found.has('cant_access_card')) out.push('Why can your own bank or family not help with your card?');
+  if (found.has('gift_cards')) out.push('Why does it have to be gift cards, and not your own bank?');
+  if (found.has('money_request')) out.push('What exactly is the money for, and who else have you asked?');
+  out.push('Are you happy for me to talk this over with my family or a friend first?', 'What is the name of the place you work or live, so I can find its number myself?');
+  return [...out.slice(0, 2), VIDEO];
 }

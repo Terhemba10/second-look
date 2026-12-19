@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { FLAG_BY_ID, LEVEL_TEXT } from '../../shared/flags';
 import { REPORTING } from '../../shared/links';
+import { howSteps } from '../../shared/how';
 import { analysePayments, FUNDING_LABEL, money } from '../../shared/payments';
 import type { CaseData } from './types';
 
@@ -43,6 +44,12 @@ export async function downloadReport(data: CaseData, notes = '') {
   write('Case summary for my bank and the police', 15, true, 4);
   write(`Prepared ${new Date().toLocaleDateString('en-GB', { dateStyle: 'long' })}. Person: ${data.name}${data.platform ? `. Met on: ${data.platform}` : ''}.`);
   write(`Result of the check: ${LEVEL_TEXT[data.level].label}. This tool cannot verify anyone's identity.`, 11, false, 5);
+
+  if (data.how) {
+    write('How this was checked', 13, true);
+    for (const s of howSteps(data.how)) write(`${s.title}: ${s.text}`);
+    y += 3;
+  }
 
   write('Payment timeline', 13, true);
   const p = analysePayments(data.payments);

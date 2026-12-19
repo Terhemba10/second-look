@@ -44,6 +44,8 @@ export interface Payment {
 export interface Image {
   mediaType: 'image/jpeg' | 'image/png' | 'image/webp';
   data: string; // base64, no data: prefix
+  /** What the device read in this picture. Stays in the browser. */
+  read?: string;
 }
 
 export interface CheckInput {
@@ -57,9 +59,11 @@ export interface CheckInput {
   payments?: Payment[];
   /** The user ticked the box that allows their text to go to the AI service. */
   aiConsent?: boolean;
-  /** Specific permission to send a picture that could not be read on the device. */
+  /** Permission for the AI to read the screenshots themselves. */
   imageConsent?: boolean;
-  // These three stay in the browser; the server ignores them.
+  /** Ask the AI even if the rules are sure (after the user corrects what was read). */
+  askAI?: boolean;
+  // Used by the browser; the server only uses the last two to say how the chat was read.
   /** Words read from screenshots on the device, shown for editing. */
   readText?: string;
   fromPictures?: boolean;
@@ -74,7 +78,30 @@ export interface FlagHit {
   quotes: string[];
   /** The exact words that set the rule off. */
   phrases: string[];
+  /** Who said each quote, when known. */
+  speakers?: string[];
+  /** Why it matters in this chat. */
+  why?: string;
   from: ('you' | 'chat' | 'ai' | 'payments')[];
+}
+
+export interface TimelineStep { when: string; what: string; quote: string }
+export interface TranscriptLine { speaker: 'me' | 'them' | 'unknown'; text: string; time: string }
+export interface How {
+  read: 'gemini' | 'device' | 'typed' | 'failed' | 'none';
+  rules: number;
+  ai: 'ran' | 'not_needed' | 'not_ticked' | 'region' | 'used_up' | 'busy' | 'unavailable';
+  left?: number;
+  limit?: number;
+}
+export interface Story {
+  summary: string;
+  timeline: TimelineStep[];
+  claims: string[];
+  amount: string;
+  questions: string[];
+  reassuring: { point: string; quote: string }[];
+  unknowns: string[];
 }
 
 export interface CheckResult {
@@ -83,7 +110,13 @@ export interface CheckResult {
   soFar?: Level;
   confidence: Confidence;
   reason?: Blocked;
-  flags: FlagHit[]; // most important first
+  flags: FlagHit[]; // most important first; every one has a quote from the chat
+  /** Signs that come from the user's answers or payments, with no words from the chat to point to. */
+  general: FlagHit[];
+  story: Story;
+  how: How;
+  /** What the AI read in the screenshots. */
+  transcript?: TranscriptLine[];
   notes: string[];
   usedAI: boolean;
   fallbackReason?: string;

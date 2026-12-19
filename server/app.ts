@@ -12,7 +12,7 @@ import { assess, runCheck } from './check.js';
 import { DbUnavailable, type Db } from './db.js';
 import { reminderText, type Mailer } from './mail.js';
 import { research } from './research.js';
-import type { Blocked, AiStatus } from '../shared/types.js';
+import type { Blocked, AiStatus, How } from '../shared/types.js';
 
 export interface Deps {
   db: Db;
@@ -32,6 +32,18 @@ export interface Deps {
 const COOKIE = 'sl_session';
 const SESSION_DAYS = 90;
 const SHARE_DAYS = 14;
+// Used only when Vercel's country header is missing: signs that the visitor is in the EEA, UK or Switzerland.
+const EUROPE_ZONES = new Set([
+  ...'London Belfast Jersey Guernsey Isle_of_Man Dublin Paris Berlin Busingen Madrid Rome Amsterdam Brussels Vienna Vaduz Stockholm Mariehamn Copenhagen Oslo Helsinki Warsaw Prague Budapest Bucharest Sofia Athens Lisbon Luxembourg Zurich Tallinn Riga Vilnius Ljubljana Bratislava Zagreb Malta'.split(' ').map((c) => `Europe/${c}`),
+  'Atlantic/Reykjavik', 'Atlantic/Canary', 'Atlantic/Madeira', 'Atlantic/Azores', 'Asia/Nicosia', 'Asia/Famagusta', 'Africa/Ceuta', 'Arctic/Longyearbyen',
+  'America/Guadeloupe', 'America/Martinique', 'America/Cayenne', 'America/Marigot', 'Indian/Reunion', 'Indian/Mayotte',
+]);
+const EUROPE_LANGS = new Set('bg hr cs da nl et fi el hu ga is it lv lt mt nb no pl ro sk sl sv de'.split(' '));
+const looksEuropean = (zone: string, language: string) => {
+  const [lang, region] = language.split(',')[0].split(';')[0].trim().split('-');
+  return EUROPE_ZONES.has(zone) || (region ? PAID_AI_ONLY.has(region.toUpperCase()) : EUROPE_LANGS.has(lang.toLowerCase()));
+};
+
 const MAX_IMAGE_B64 = 1_400_000; // about 1 MB of image
 
 /** Where Google's terms allow only the paid Gemini service: EEA, United Kingdom (and Crown Dependencies), Switzerland. */
@@ -60,7 +72,7 @@ export const CheckSchema = z.object({
   images: z.array(z.object({
     mediaType: z.literal('image/jpeg'), // the browser re-encodes every picture
     data: z.string().max(MAX_IMAGE_B64).regex(/^[A-Za-z0-9+/]+={0,2}$/),
-  })).max(4).optional(),
+  })).max(6).optional(),
   about: About.default({}),
   facts: Facts.default({}),
   asks: z.array(str(40)).max(40).default([]),
@@ -68,6 +80,15 @@ export const CheckSchema = z.object({
   payments: z.array(PaymentSchema).max(500).optional(),
   aiConsent: z.boolean().default(false),
   imageConsent: z.boolean().default(false),
+  askAI: z.boolean().default(false),
+  fromPictures: z.boolean().default(false),
+  ocrFailed: z.boolean().default(false),
+});
+
+const HowSchema = z.object({
+  read: z.enum(['gemini', 'device', 'typed', 'failed', 'none']),
+  rules: z.number().int().min(0).max(60),
+  ai: z.enum(['ran', 'not_needed', 'not_ticked', 'region', 'used_up', 'busy', 'unavailable']),
 });
 
 const CaseSchema = z.object({
@@ -77,6 +98,7 @@ const CaseSchema = z.object({
   flags: z.array(z.object({ id: str(40), quotes: z.array(str(220)).max(2) })).max(40),
   chatText: optional(40_000),
   payments: z.array(PaymentSchema).max(500).default([]),
+  how: HowSchema.optional(),
 });
 
 const ShareSchema = z.object({
@@ -168,7 +190,13 @@ export function createApp(deps: Deps) {
       : [{ key: address, limit: aiLimit }];
     return { mine, global: { key: sha(`ai:${d}:global`), limit: aiCap } };
   }
-  const restricted = (c: Context) => !!deps.trustProxy && PAID_AI_ONLY.has((c.req.header('x-vercel-ip-country') ?? '').toUpperCase());
+  const restricted = (c: Context) => {
+    const country = deps.trustProxy ? (c.req.header('x-vercel-ip-country') ?? '').toUpperCase() : '';
+    if (country) return PAID_AI_ONLY.has(country);
+    const zone = c.req.header('x-timezone') ?? '';
+    // Unknown on the live site means "not allowed": this never fails open into Europe.
+    return looksEuropean(zone, c.req.header('accept-language') ?? '') || (!!deps.trustProxy && !zone);
+  };
 
   async function used(key: string) {
     const [row] = await db.query<{ count: number }>(`SELECT count FROM rate WHERE key = $1`, [key]);
@@ -287,27 +315,37 @@ export function createApp(deps: Deps) {
     for (const img of input.images ?? []) {
       if (!isSmallJpeg(Buffer.from(img.data, 'base64'))) fail(400, 'I couldn’t open that picture. Please take a new screenshot of the chat and try again.');
     }
-    // The AI is asked only when the rules are unsure, and only with permission.
+    // The AI is asked to read screenshots, or when the rules are unsure, and only with permission.
+    const pictures = !!input.images?.length;
     let reason: { code: Blocked; text: string } | undefined;
+    let blocked: How['ai'] | undefined;
     let reserved: { key: string }[] | null = null;
-    if (assess(input).needsAI) {
-      const agreed = aiConsent || (input.imageConsent && !!input.images?.length);
+    if (pictures || assess(input).needsAI) {
+      const agreed = pictures ? input.imageConsent : aiConsent;
       let { state } = await aiStatus(c, user);
       if (state === 'ready' && agreed) {
         reserved = await reserve(c, user);
         if (!reserved) state = (await aiStatus(c, user)).state;
       }
       if (!reserved) {
-        reason = state === 'region' ? { code: 'region', text: 'The AI check is not available in your country' }
-          : state === 'used_up' ? { code: 'used_up', text: 'You have used today’s AI checks. They come back at midnight UTC' }
-          : state === 'off' ? { code: 'unavailable', text: 'The AI check is not available right now' }
-          : state === 'busy_today' ? { code: 'used_up', text: 'Today’s AI checks for everyone are used up' }
-          : { code: 'not_agreed', text: 'You have not agreed to the AI check' };
+        const why: Record<AiStatus['state'], [How['ai'], Blocked, string]> = {
+          region: ['region', 'region', 'The AI check is not available in your country'],
+          used_up: ['used_up', 'used_up', 'You have used today’s AI checks. They come back at midnight UTC'],
+          off: ['unavailable', 'unavailable', 'The AI check is not available right now'],
+          busy_today: ['busy', 'used_up', 'Today’s AI checks for everyone are used up'],
+          ready: ['not_ticked', 'not_agreed', 'You have not agreed to the AI check'],
+        };
+        const [shown, code, text] = why[state];
+        blocked = shown;
+        reason = { code, text };
       }
     }
-    const result = await runCheck(input, reserved ? analyzer : null, reason); // without consent nothing leaves this server
+    // Without a reserved check the pictures are not passed on at all.
+    const result = await runCheck({ ...input, imageConsent: input.imageConsent && !!reserved }, reserved ? analyzer : null, reason);
     if (reserved && !result.usedAI) await giveBack(reserved); // a failed AI call does not count
+    if (blocked) result.how.ai = blocked;
     result.ai = await aiStatus(c, user);
+    result.how = { ...result.how, left: result.ai.left, limit: result.ai.limit };
     return c.json(result); // nothing about the chat is stored
   });
 
