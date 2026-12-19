@@ -116,7 +116,7 @@ export function Layout({ children, chat }: { children: ReactNode; chat?: boolean
               {/* The landing page shows the helplines in their own card. */}
               {pathname !== '/about' && pathname !== '/' && <Helplines />}
               <p className="row"><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link><Link to="/help">Get help</Link></p>
-              <p>{BUILD}</p>
+              <p>Version {BUILD}</p>
             </footer>
           )}
         </div>

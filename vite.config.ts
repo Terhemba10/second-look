@@ -17,6 +17,6 @@ process.env.VITE_APP_URL ??= process.env.APP_URL ?? '';
 
 export default defineConfig({
   plugins: [react()],
-  define: { __BUILD__: JSON.stringify(`Version ${version} (${commit()})`) },
+  define: { __BUILD__: JSON.stringify(`v${version} (${commit()})`) },
   server: { port: 5173, proxy: { '/api': 'http://localhost:8787' } },
 });

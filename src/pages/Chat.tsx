@@ -335,7 +335,7 @@ export function Chat() {
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia?.('(pointer: fine)').matches) send(e); }} />
           <button type="submit" className="round send" aria-label="Send" disabled={!text.trim() || !!chat.busy || reading}><ArrowUp size={26} aria-hidden="true" /></button>
         </form>
-        <p className="pills"><span className="tag">Advice only</span><span className="tag">{BUILD}</span></p>
+        <p className="pills"><span className="tag">Advice only. {BUILD}</span></p>
       </div>
     </div>
   );

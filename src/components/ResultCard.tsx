@@ -181,7 +181,7 @@ function Details({ input, result, done }: { input: CheckInput; result: CheckResu
   async function save() {
     setBusy(true); setError('');
     const about = { ...form.about, business: form.about.business && maskSecrets(form.about.business).text };
-    const next: CheckInput = { ...form, about, chatText: chatFrom(input, result), images: [], readText: '', askAI: false };
+    const next: CheckInput = { ...form, about, chatText: chatFrom(input, result), images: [], readText: '', askAI: false, aiConsent: false, imageConsent: false };
     try {
       let found = await api.check(next);
       // Keep what the AI found earlier: adding details must never lower a result.
@@ -191,7 +191,7 @@ function Details({ input, result, done }: { input: CheckInput; result: CheckResu
       }
       setResult(found);
       // The screenshots stay on this device, ready for another check.
-      setDraft({ ...next, images: input.images });
+      setDraft({ ...next, images: input.images, aiConsent: input.aiConsent });
       done();
     } catch (e) { setError((e as Error).message); }
     setBusy(false);

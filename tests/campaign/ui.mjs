@@ -10,7 +10,7 @@ const shots = join(import.meta.dirname, 'shots');
 const out = join(shots, 'ui');
 mkdirSync(out, { recursive: true });
 const BASE = process.env.BASE ?? 'http://localhost:8798';
-const server = process.env.BASE ? null : spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], { cwd: root, env: { ...process.env, PORT: '8798', TRUST_PROXY: '1' }, stdio: 'ignore' });
+const server = process.env.BASE ? null : spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], { cwd: root, env: { ...process.env, PORT: '8798', TRUST_PROXY: '1', ...(process.env.REAL ? {} : { GEMINI_API_KEY: 'no-real-calls' }) }, stdio: 'ignore' });
 for (let i = 0; i < 40; i++) { if (await fetch(`${BASE}/api/status`).then((r) => r.ok).catch(() => false)) break; await sleep(500); }
 
 const results = [];
@@ -75,7 +75,7 @@ for (const [width, height] of [[360, 780], [1280, 860]]) {
     await upload([join(shots, 's07.jpg')].filter(Boolean));
     await look('screenshot-consent', width, theme);
     // Only the first pass asks the real AI, to keep within the free allowance.
-    const real = width === 360 && theme === 'light';
+    const real = !!process.env.REAL && width === 360 && theme === 'light';
     check(`consent button ${width} ${theme}`, await click(real ? 'Yes, let the AI' : 'No, use my device only'));
     // The step bubbles are on screen while the check runs.
     await b.run(`await w(50)`);
