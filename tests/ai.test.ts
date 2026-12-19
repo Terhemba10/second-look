@@ -47,6 +47,16 @@ describe('AI analysis', () => {
     expect(r).toMatchObject({ usedAI: true, level: 'stop' });
   });
 
+  it('moves to the next model when one times out', async () => {
+    let calls = 0;
+    const analyzer = createAnalyzer('k', { fetcher: (async () => {
+      if (++calls === 1) throw new DOMException('slow', 'TimeoutError');
+      return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{"findings":[]}' }] } }] });
+    }) as unknown as typeof fetch });
+    expect(await runCheck(SAMPLES[0].input, analyzer)).toMatchObject({ usedAI: true });
+    expect(calls).toBe(2);
+  });
+
   it('falls back to the rules on a blocked, unreadable or failed reply', async () => {
     const offline = createAnalyzer('k', { fetcher: (async () => new Response('', { status: 503 })) as unknown as typeof fetch });
     for (const analyzer of [fake({}, [], 'SAFETY'), fake({ wrong: true }), offline]) {

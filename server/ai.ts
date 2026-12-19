@@ -4,8 +4,8 @@ import { z } from 'zod';
 import { FLAGS } from '../shared/flags.js';
 import type { CheckInput, Message } from '../shared/types.js';
 
-/** Tried in order. GEMINI_MODEL, when set, goes first. */
-const DEFAULT_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+/** Tried in order. GEMINI_MODEL, when set, goes first. The lite model leads: on the free tier the larger one can take over a minute. */
+const DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
 
 const FLAG_IDS = FLAGS.filter((f) => !['payment_history', 'romance_money'].includes(f.id)).map((f) => f.id);
 
@@ -20,6 +20,15 @@ export interface AiInput {
   messages: Message[];
 }
 export type Analyzer = (req: AiInput) => Promise<Analysis>;
+
+const RESPONSE_SCHEMA = {
+  type: 'OBJECT',
+  required: ['findings'],
+  properties: {
+    transcript: { type: 'ARRAY', items: { type: 'OBJECT', required: ['from', 'text'], properties: { from: { type: 'STRING', enum: ['them', 'me', 'unknown'] }, text: { type: 'STRING' } } } },
+    findings: { type: 'ARRAY', items: { type: 'OBJECT', required: ['flagId', 'quote'], properties: { flagId: { type: 'STRING', enum: FLAG_IDS }, quote: { type: 'STRING' } } } },
+  },
+};
 
 const SYSTEM = `You help someone who is thinking about sending money to a person they met online. You look for behaviour that matches known scam patterns in a conversation.
 
@@ -49,10 +58,11 @@ export function createAnalyzer(apiKey: string, opts: { model?: string; fetcher?:
     const body = JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents: [{ role: 'user', parts }],
-      generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 8192 },
+      generationConfig: { responseMimeType: 'application/json', responseSchema: RESPONSE_SCHEMA, maxOutputTokens: 8192 },
     });
 
     let status = 0;
+    let unreadable = false;
     for (const model of models) {
       let res: Response;
       try {
@@ -60,10 +70,11 @@ export function createAnalyzer(apiKey: string, opts: { model?: string; fetcher?:
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, // never in the URL, so it cannot be logged
           body,
-          signal: AbortSignal.timeout(25_000),
+          signal: AbortSignal.timeout(20_000), // two attempts still fit inside the function's 60 seconds
         });
       } catch {
-        throw new Error('The AI service could not be reached');
+        status = 0; // slow or unreachable: try the next one
+        continue;
       }
       status = res.status;
       // Unknown or busy model: try the next one.
@@ -76,10 +87,11 @@ export function createAnalyzer(apiKey: string, opts: { model?: string; fetcher?:
       try {
         return AnalysisSchema.parse(JSON.parse(text.replace(/^\s*```(?:json)?|```\s*$/g, '')));
       } catch {
-        throw new Error('The AI gave an answer I could not read');
+        unreadable = true; // an occasional badly formed reply: ask the next model
       }
     }
-    throw new Error(status === 429 ? 'The AI service is busy' : `The AI service had a problem (${status})`);
+    if (unreadable) throw new Error('The AI gave an answer I could not read');
+    throw new Error(status === 0 ? 'The AI service could not be reached' : status === 429 ? 'The AI service is busy' : `The AI service had a problem (${status})`);
   };
 }
 

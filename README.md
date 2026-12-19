@@ -84,7 +84,7 @@ Copy `.env.example` to `.env`. Never commit `.env`. A missing variable switches 
 | `DATABASE_URL` | Saving, sign-in and the AI limits (Neon pooled connection string) |
 | `SESSION_SECRET` | Signing in and saving in production. A long random value |
 | `GEMINI_API_KEY` | The AI step and reading screenshots |
-| `GEMINI_MODEL` | Optional. Defaults to `gemini-3.8-flash`, then `gemini-3.5-flash-lite` |
+| `GEMINI_MODEL` | Optional. Defaults to `gemini-3.5-flash-lite`, then `gemini-3.8-flash` |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Sign-in codes, reminders, emails to trusted people |
 | `APP_URL` | Links in emails and the social share image |
 | `AI_DAILY_LIMIT_PER_USER` | AI checks per person per UTC day (default 3) |
