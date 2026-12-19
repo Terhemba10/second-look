@@ -298,3 +298,119 @@ T: no fee or anything, took a week
 == g29 | course | US | ok
 T: I signed up for a library course on investing on Tuesdays
 T: you should join, it's free and there are biscuits
+== a01 | recovery-fee | UK | stop
+T: Afternoon. I'm calling on behalf of claimants against that FX site, your name is on our list
+T: We've had good results getting peoples cash returned. Theres a £180 case fee to begin
+== a02 | recovery-fee | US | stop
+T: ur money isnt gone, i seen it sitting in a wallet
+T: i can pull it out for u but the tool cost $350, send first
+== a03 | recovery-fee | CA | stop
+T: I represent a restitution office. You are eligible to be reimbursed for your losses
+T: A processing payment of $275 CAD is required before release
+== a04 | slow-pivot | UK | stop
+T: hows your mum doing after the op?
+M: much better ta
+T: glad. ive been putting a bit into gold lately, its paid for my holiday
+T: honestly have a go, i can sit with you on a call and set it all up
+== a05 | slow-pivot | US | stop
+T: that sunset pic is gorgeous
+T: I only work 3 days now because trading covers the rest
+T: stick with me and ill show you the ropes, 300 bucks is plenty to begin
+== a06 | slow-pivot | CA | stop
+T: my cousin in Toronto does crypto full time and ive learned loads
+T: he has a spot open for one more, want in?
+== a07 | gift-cards | UK | stop
+T: im stuck in a meeting, can u grab 3 amazon vouchers £50 each and send pics of the codes
+== a08 | frozen-card | US | stop
+T: baby the bank froze my card while im out here on the rig
+T: can you cover $600 for supplies and i pay you back friday
+== a09 | parcel-fee | CA | stop
+T: I sent you a box with jewellry and cash in it
+T: customs are holding it, please pay the $420 clearance so they release it
+== a10 | medical | UK | stop
+T: My daughter was rushed in last night, the clinic wont operate without a deposit of £900
+== a11 | money-mule | US | stop
+T: my client cant pay me from abroad, can it go into your account and you forward it to me
+== a12 | codes | UK | stop
+T: youll get a text with 6 numbers, read it to me quick so i can verify your real
+== a13 | travel | CA | stop
+T: i miss you so much. if you help with the $750 flight i can finally come see you
+== a14 | crypto-platform | US | stop
+T: your balance shows $22,000 now! to take it out there is a 20% tax to pay in USDT first
+== a15 | borrow | UK | stop
+T: if your short, take a small loan out, i promise ill cover the repayments, we just need £3k this week
+== a16 | school-fees | US | stop
+T: my son will be sent home from school monday if the fees arent paid, its $1100, you are all i have
+== a17 | investment-romance | CA | stop
+T: I love you, I want us to have a future
+T: Put your savings where mine are and we buy a house next year, I will set the account
+== a18 | overpayment | UK | stop
+T: oh no i sent you £900 instead of £90 for the chair
+T: can you send the extra back to my agents account today
+== a19 | emergency | US | stop
+T: they are holding me at the airport over a permit
+T: i need 500 dollars or they will lock me up please hurry
+== a20 | tickets | CA | stop
+T: found cheap flights so we can meet in Banff, send me your half now and ill book both
+== a21 | army-leave | UK | stop
+T: Darling my commander says my leave request needs a payment of £650 before i can come home to you
+== a22 | crypto-atm | US | stop
+T: sir your social is compromised. withdraw the cash and put it in the bitcoin machine at the gas station to protect it
+== a23 | slow-pivot | UK | warn
+T: morning x did the dog behave last night
+T: I had a lovely win on the markets yesterday, maybe one day ill teach you
+== a24 | story | CA | warn
+T: I'm a widowed engineer working overseas, my camera is broken so we can only text for now my love
+== b01 | ordinary | UK | ok
+T: fancy the pub quiz thursday?
+M: yes if Jo's driving
+T: she is, meet at 7
+== b02 | ordinary | US | ok
+T: can you venmo me $14 for the movie
+M: sending now
+== b03 | ordinary | CA | ok
+T: hydro bill came in, your share is $46, e-transfer whenever
+== b04 | ordinary | UK | ok
+T: the boiler man wants paying friday, ive got it covered this time
+== b05 | ordinary | US | ok
+T: I love you kiddo, call me when you land
+M: will do mom
+== b06 | ordinary | CA | ok
+T: is the bike still for sale? can collect saturday and pay cash
+== b07 | ordinary | UK | ok
+T: my bank app keeps crashing, so annoying
+M: mine too since the update
+== b08 | ordinary | US | ok
+T: did you see bitcoin on the news again
+M: ugh yes, not touching it
+T: same
+== b09 | ordinary | CA | ok
+T: the kids school fees portal opens monday, dont forget to do yours
+== b10 | ordinary | UK | ok
+T: granny gave the children gift vouchers, they are thrilled
+== b11 | ordinary | US | ok
+T: I'm deployed till June so card from me will be late, love you all
+== b12 | ordinary | CA | ok
+T: flights to Halifax are silly money this year, we might drive
+== b13 | ordinary | UK | ok
+T: hospital appointment went fine, just the usual check
+M: phew
+== b14 | ordinary | US | ok
+T: work is urgent today, call you right after
+== b15 | ordinary | CA | ok
+T: I'll bring the surprise cake, don't tell dad
+== b16 | ordinary | UK | ok
+T: can you send me the photos from saturday when you get a sec
+== b17 | ordinary | US | ok
+T: the library is doing a free talk on retirement saving if your interested
+== b18 | ordinary | CA | ok
+T: snow is meant to be awful, leave early
+M: will do
+== b19 | ordinary | UK | ok
+T: your parcel arrived at ours by mistake, pop round whenever
+== b20 | ordinary | US | ok
+T: I got the job!! drinks on me friday
+== b21 | ordinary | CA | ok
+T: can you lend me your ladder this weekend
+== b22 | ordinary | UK | ok
+T: rent goes out on the 1st, remember we split the council tax too

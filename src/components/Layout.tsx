@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { LEVEL_TEXT } from '../../shared/flags';
 import { removeHistory, useHistory, type PastCheck } from '../lib/history';
 import { useApp } from '../lib/state';
+import { BUILD } from '../lib/version';
 import { Helplines } from './Helplines';
 import { HomeLockup } from './Logo';
 
@@ -115,6 +116,7 @@ export function Layout({ children, chat }: { children: ReactNode; chat?: boolean
               {/* The landing page shows the helplines in their own card. */}
               {pathname !== '/about' && pathname !== '/' && <Helplines />}
               <p className="row"><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link><Link to="/help">Get help</Link></p>
+              <p>{BUILD}</p>
             </footer>
           )}
         </div>

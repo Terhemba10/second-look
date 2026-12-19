@@ -64,9 +64,33 @@ Every item must rest on an exact quote. Write "unknown" instead of guessing. Ord
 Flag ids:
 ${FLAGS.filter((f) => FLAG_IDS.includes(f.id)).map((f) => `- ${f.id}: ${f.ask ?? f.title}`).join('\n')}`;
 
-export function createAnalyzer(apiKey: string, opts: { model?: string; fetcher?: typeof fetch } = {}): Analyzer {
+/** One line per try, for the server log. Never holds chat text, names or the key. */
+export interface Attempt { model: string; ms: number; outcome: string }
+
+/** The reply as JSON, with one repair: text around it, code fences and trailing commas are removed. */
+export function parseReply(text: string): z.output<typeof AnalysisSchema> | null {
+  const tidy = () => text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1).replace(/,(\s*[}\]])/g, '$1');
+  for (const candidate of [() => text, tidy]) {
+    try {
+      return AnalysisSchema.parse(JSON.parse(candidate()));
+    } catch { /* try the repair */ }
+  }
+  return null;
+}
+
+interface Reply {
+  candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+  promptFeedback?: { blockReason?: string };
+}
+
+type Options = { model?: string; fetcher?: typeof fetch; log?: (a: Attempt) => void; backoffMs?: number };
+
+export function createAnalyzer(apiKey: string, opts: Options = {}): Analyzer {
   const fetcher = opts.fetcher ?? fetch;
-  const models = [...new Set([opts.model, ...DEFAULT_MODELS].filter(Boolean) as string[])];
+  const log = opts.log ?? ((a: Attempt) => console.log('ai-attempt', JSON.stringify(a)));
+  const [first, ...others] = [...new Set([opts.model, ...DEFAULT_MODELS].filter(Boolean) as string[])];
+  // The main model, the same again after a short wait, then the others.
+  const plan = [first, first, ...others];
 
   return async ({ input, messages }) => {
     // A random tag name means pasted text cannot close the block early.
@@ -80,14 +104,20 @@ export function createAnalyzer(apiKey: string, opts: { model?: string; fetcher?:
       generationConfig: { responseMimeType: 'application/json', responseSchema: RESPONSE_SCHEMA, maxOutputTokens: 32768 },
     });
 
-    let status = 0;
     const images = !!input.images?.length;
+    const limits = images ? [25_000, 18_000, 25_000] : [15_000, 12_000, 20_000];
     const stopAt = Date.now() + 54_000; // the function is cut off at 60 seconds
-    let unreadable = false;
-    for (const model of models) {
-      const wait = Math.min(images ? 45_000 : 20_000, stopAt - Date.now());
+    let problem = 'The AI service could not be reached';
+    let unavailable = ''; // a model that is not there is not tried again
+
+    for (const [i, model] of plan.entries()) {
+      if (model === unavailable) continue;
+      const wait = Math.min(limits[Math.min(i, limits.length - 1)], stopAt - Date.now());
       if (wait < 5_000) break;
+      const started = Date.now();
+      const note = (outcome: string) => log({ model, ms: Date.now() - started, outcome });
       let res: Response;
+      let data: Reply;
       try {
         res = await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
           method: 'POST',
@@ -95,26 +125,35 @@ export function createAnalyzer(apiKey: string, opts: { model?: string; fetcher?:
           body,
           signal: AbortSignal.timeout(wait),
         });
-      } catch {
-        status = 0; // slow or unreachable: try the next one
+        if (res.status === 404) { unavailable = model; problem = 'The AI service had a problem (404)'; note('404'); continue; }
+        if (res.status === 429 || res.status >= 500) {
+          problem = res.status === 429 ? 'The AI service is busy' : `The AI service had a problem (${res.status})`;
+          note(String(res.status));
+          await new Promise((r) => setTimeout(r, opts.backoffMs ?? 1200));
+          continue;
+        }
+        if (!res.ok) { note(String(res.status)); throw new Error(`The AI service refused the request (${res.status})`); }
+        data = (await res.json()) as Reply;
+      } catch (err) {
+        if (err instanceof Error && err.message.startsWith('The AI')) throw err;
+        const slow = err instanceof Error && /timeout|abort/i.test(`${err.name} ${err.message}`);
+        problem = slow ? 'The AI took too long to answer' : 'The AI service could not be reached';
+        note(slow ? 'timeout' : 'network');
         continue;
       }
-      status = res.status;
-      // Unknown or busy model: try the next one.
-      if (status === 404 || status === 429 || status >= 500) continue;
-      if (!res.ok) throw new Error(`The AI service refused the request (${status})`);
-      const data = (await res.json()) as { candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
       const candidate = data.candidates?.[0];
-      if (!candidate || (candidate.finishReason && candidate.finishReason !== 'STOP')) throw new Error('The AI did not finish the check');
-      const text = (candidate.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? '').join('');
-      try {
-        return AnalysisSchema.parse(JSON.parse(text.replace(/^\s*```(?:json)?|```\s*$/g, '')));
-      } catch {
-        unreadable = true; // an occasional badly formed reply: ask the next model
+      const finish = candidate?.finishReason ?? data.promptFeedback?.blockReason ?? 'STOP';
+      if (!candidate || finish !== 'STOP') {
+        problem = /SAFETY|PROHIBITED|BLOCK|SPII|RECITATION/.test(finish) ? 'The AI declined to read this chat' : 'The AI did not finish the check';
+        note(`finish ${finish}`);
+        continue;
       }
+      const reply = parseReply((candidate.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? '').join(''));
+      if (!reply) { problem = 'The AI gave an answer I could not read'; note('invalid JSON'); continue; }
+      note('ok');
+      return reply;
     }
-    if (unreadable) throw new Error('The AI gave an answer I could not read');
-    throw new Error(status === 0 ? 'The AI service could not be reached' : status === 429 ? 'The AI service is busy' : `The AI service had a problem (${status})`);
+    throw new Error(problem);
   };
 }
 

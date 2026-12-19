@@ -115,16 +115,18 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
   const inTheirs = (quote: string) => theirs.map((t) => findQuote(quote, t)).find(Boolean) ?? undefined;
 
   const why = new Map<string, string>();
+  let dropped = 0;
   for (const f of out?.red_flags ?? []) {
     // The AI saw names stripped out of typed text, so a quote may contain "[name]".
     const stripped = theirs.find((t) => findQuote(f.quote, stripIdentifiers(t, names)));
     const quote = inTheirs(f.quote) ?? stripped;
-    if (!quote) continue; // an invented quote drops the flag
+    if (!quote) { dropped++; continue; } // an invented quote drops the flag
     bag.add(f.flagId, 'ai', quote);
     const explained = cleanAi(f.explanation, 240);
     if (explained) why.set(f.flagId, explained.replace(/\[name\]/g, theirName || 'they'));
   }
 
+  if (dropped) console.log('ai-quotes-dropped', `${dropped} of ${out!.red_flags.length}`);
   applyContext(clean, bag);
   const hits = bag.list().map((f) => ({ ...f, why: why.get(f.id) }));
   const { red: flags, general } = ground(hits, all, theirName);

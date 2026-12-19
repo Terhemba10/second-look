@@ -1,0 +1,101 @@
+# SECOND FRESH HOLD-OUT, written after the last rule change. All fictional. Never tune rules against this file.
+== v01 | recovery-fee | UK | stop
+T: Hello there, we handle claims for people caught by that investment site
+T: I can see £6,400 under your name. To unlock it we take £220 first
+== v02 | recovery-fee | US | stop
+T: i used to be scamed too, then a man called Agent Cole got all my funds back
+T: message him, he only ask small fee for start
+== v03 | recovery-fee | CA | stop
+T: Our lawyers are filing to recover money from the platform, you can be added
+T: Cost to join is $340, payable this week
+== v04 | slow-pivot | UK | stop
+T: did you get your allotment sorted
+M: finally yes
+T: nice one. I do a bit of currency trading on evenings, keeps the bills paid
+T: come on, let me get you set up, fifty quid is all you need to see how it goes
+== v05 | slow-pivot | US | stop
+T: You said money was tight and I hate that for you
+T: My mentor's signals have never missed. Put in what you can, I'll watch over it
+== v06 | slow-pivot | CA | stop
+T: hockey was wild last night eh
+T: anyway my usdt is up 30% this week. download the app i use and ill walk u thru
+== v07 | gift-cards | US | stop
+T: grandma its me, i cant talk, buy some target gift cards and text the numbers
+== v08 | codes | CA | stop
+T: I sent a code to your phone by accident, can you forward it to me please
+== v09 | frozen-card | UK | stop
+T: my account has been locked since i got to Dubai, lend me £400 and ill send it back monday
+== v10 | parcel-fee | UK | stop
+T: your surprise is stuck with the courier, they need £95 duty before delivery, can you sort it
+== v11 | medical | CA | stop
+T: the surgeon needs $2000 up front or they cancel my operation
+== v12 | money-mule | UK | stop
+T: easy work, just receive payments in your bank and move them on, you keep 10%
+== v13 | travel | US | stop
+T: I want to hold you so bad. visa and ticket is $1,900, can you help so i can come
+== v14 | overpayment | CA | stop
+T: I paid too much for your couch, please e-transfer back the difference
+== v15 | emergency | UK | stop
+T: police have me at the station abroad, send £700 bail or i stay here all weekend
+== v16 | crypto-platform | UK | stop
+T: withdrawal is pending. the platform requires a verification deposit of 1,000 USDT
+== v17 | borrow | US | stop
+T: can you pull it from your 401k? i will pay you double when my contract ends
+== v18 | school-fees | UK | stop
+T: her school says if the term fee isnt paid she cant sit exams, I need £800 from you
+== v19 | romance-money | US | stop
+T: my queen I never ask anyone, but i need $250 for food and data until my pay clears
+== v20 | impersonation | CA | stop
+T: This is the tax agency. You owe arrears, settle today with gift cards to avoid arrest
+== v21 | slow-pivot | US | warn
+T: morning sunshine
+T: I was up early watching the gold charts, its kind of my passion
+== v22 | story | UK | warn
+T: I am stationed with the UN and phones are restricted so no video, but you are my soulmate
+== w01 | ordinary | US | ok
+T: practice got moved to 6, can you grab Ella
+M: yep
+== w02 | ordinary | UK | ok
+T: I've sent you the £12 for the cinema, check it landed
+== w03 | ordinary | CA | ok
+T: the mechanic quoted $600, ouch. taking it to my cousin instead
+== w04 | ordinary | US | ok
+T: happy birthday!! card is in the mail, spend it on something silly
+== w05 | ordinary | UK | ok
+T: did you watch the match, what a finish
+M: unbelievable
+== w06 | ordinary | CA | ok
+T: I can drop the casserole off after my shift if that works
+== w07 | ordinary | US | ok
+T: the college tuition bill came for Sam, we should sit down with it sunday
+== w08 | ordinary | UK | ok
+T: my pension letter arrived, apparently i can retire at 92
+M: ha
+== w09 | ordinary | CA | ok
+T: selling my snow tires if you know anyone, cash or e-transfer
+== w10 | ordinary | US | ok
+T: they blocked my card after I used it at the gas station, sorted it now with the bank
+== w11 | ordinary | UK | ok
+T: can you pick up milk and a loaf on the way back
+== w12 | ordinary | CA | ok
+T: I love you too, see you at thanksgiving
+== w13 | ordinary | US | ok
+T: thinking of doing that free investing class at the library, wanna come
+== w14 | ordinary | UK | ok
+T: the vet bill was eye watering but Biscuit is fine now
+== w15 | ordinary | CA | ok
+T: your order is ready at the counter, we close at six today
+== w16 | ordinary | US | ok
+T: don't tell Mia, we're doing the party at Joe's
+== w17 | ordinary | UK | ok
+T: flights booked! we land at Malaga at 3
+== w18 | ordinary | CA | ok
+T: could you send me that soup recipe
+== w19 | ordinary | US | ok
+T: my brother's home from deployment next week, barbecue at ours
+== w20 | ordinary | UK | ok
+T: sorry running late, train cancelled again, start without me
+== w21 | ordinary | CA | ok
+T: the bank was packed at lunch, never going on a friday again
+== w22 | ordinary | US | ok
+T: I paid the deposit on the cabin, you can give me your half whenever

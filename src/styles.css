@@ -288,7 +288,7 @@ figure { margin: 0; }
 .main.chatting { display: flex; flex-direction: column; padding-bottom: 0; min-height: 100dvh; }
 .main.chatting > .page { flex: 1; display: flex; flex-direction: column; }
 .chatpage { flex: 1; display: flex; flex-direction: column; gap: var(--s2); }
-.thread { flex: 1; display: flex; flex-direction: column; gap: var(--s2); padding-bottom: var(--s2); }
+.thread { flex: 1; display: flex; flex-direction: column; gap: var(--s2); padding-bottom: var(--s5); }
 .turn { display: flex; gap: var(--s1); align-items: flex-start; min-width: 0; animation: appear 180ms ease-out both; }
 .turn.me { justify-content: flex-end; }
 .avatar { flex: none; width: 2.5rem; }
@@ -306,7 +306,12 @@ figure { margin: 0; }
 .chips .btn, .newchat { border-radius: 2rem; }
 .art { display: flex; flex-wrap: wrap; gap: var(--s3); justify-content: center; padding: var(--s1) 0; }
 .art svg { width: 4.5rem; height: 4.5rem; }
-.composer { position: sticky; bottom: 0; z-index: 4; padding: var(--s1) 0 calc(var(--s1) + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg-2) 35%); }
+.composer { position: sticky; bottom: 0; z-index: 4; padding: var(--s1) 0 calc(var(--s1) + env(safe-area-inset-bottom)); background: var(--bg-2); }
+/* The bar never sits on top of what has just been scrolled or tabbed to, and the last button keeps clear of it. */
+html:has(.composer) { scroll-padding-bottom: calc(9rem + env(safe-area-inset-bottom)); }
+.thread > :last-child { scroll-margin-bottom: calc(9rem + env(safe-area-inset-bottom)); }
+/* A short window is usually a phone with the keyboard open: give the room back to the page. */
+@media (max-height: 30rem) { .composer .pills { display: none; } .bar textarea { max-height: 5rem; } html:has(.composer) { scroll-padding-bottom: 5rem; } }
 .bar { display: flex; align-items: flex-end; gap: var(--s1); background: var(--surface); border: 1px solid var(--control-line); border-radius: 2rem; padding: 0.375rem; box-shadow: 0 8px 24px rgb(15 27 45 / 0.14); }
 .bar textarea { flex: 1; min-width: 0; min-height: var(--control); max-height: 10rem; border: 0; background: transparent; resize: none; field-sizing: content; padding: 0.625rem var(--s1); }
 .bar textarea:focus-visible { outline-offset: 0; border-radius: var(--radius-control); }

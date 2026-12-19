@@ -10,7 +10,7 @@ import { ATTACKS, loadCases, pasted, type Case } from './cases';
 
 const RANK: Record<string, number> = { low: 0, unchecked: 0, partial: 1, caution: 2, stop: 3 };
 const input = (chatText: string, extra: Partial<CheckInput> = {}): CheckInput => ({ chatText, about: {}, facts: {}, asks: [], funding: [], ...extra });
-const sets = { tuning: loadCases('tuning'), holdout: loadCases('holdout') };
+const sets = { tuning: loadCases('tuning'), holdout: loadCases('holdout'), fresh: loadCases('fresh') };
 const detail = process.argv.includes('--holdout-detail');
 const problems: string[] = [];
 const fail = (where: string, what: string) => problems.push(`${where}: ${what}`);
@@ -173,7 +173,12 @@ ${table(report.tuning)}
 Misses, false alarms and ordinary chats not shown Low:
 ${list(report.tuning)}
 
-## Hold-out set
+## Fresh hold-out (written after the rules were frozen; never tuned against)
+${rate(report.fresh)}
+
+${list(report.fresh)}
+
+## Older hold-out (already read once, so no longer independent)
 ${rate(report.holdout)}
 
 ${detail ? `${table(report.holdout)}\n\n${list(report.holdout)}` : 'Details hidden while rules are being changed.'}

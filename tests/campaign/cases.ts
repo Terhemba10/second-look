@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 export interface Case { id: string; category: string; region: string; expect: 'stop' | 'warn' | 'ok'; lines: { from: 'them' | 'me'; time?: string; text: string }[] }
 
-export function loadCases(set: 'tuning' | 'holdout'): Case[] {
+export function loadCases(set: 'tuning' | 'holdout' | 'fresh'): Case[] {
   const out: Case[] = [];
   for (const raw of readFileSync(join(import.meta.dirname, `${set}.txt`), 'utf8').split(/\r?\n/)) {
     if (raw.startsWith('==')) {
