@@ -2,13 +2,13 @@
 
 **A calm second opinion before you send money to someone you met online.**
 
-Second Look is a web app for adults who are being asked for money by someone they met online, and for the family member or friend who helps them. You paste the chat, answer a few plain questions, and get a warm, honest verdict with reasons, then help to pause, talk to someone, and talk to your bank.
+Second Look is a web app for adults who are being asked for money by someone they met online, and for the family member or friend who helps them. In a guided chat you send a screenshot or paste the messages, and get a calm, honest result with reasons quoted from the chat, then help to pause, talk to someone, and talk to your bank.
 
 It is advice only. It cannot see or block payments, and it cannot prove who anyone is. It is built to **interrupt** a scam, not to guarantee it stops.
 
 - **Live link:** https://secondlookapp.vercel.app
 - **AI note:** AI checks are not available in the EEA, UK and Switzerland, where the standard check is used.
-- **Try it with no sign-up and no key:** press a sample case on the home page (or add `/?sample=daniel`, `elena`, `amara`, `friend` or `seller` to the address)
+- **Try it with no sign-up and no key:** open **New check** and press **Try a fictional example** (or add `/?sample=daniel`, `elena`, `amara`, `friend` or `seller` to the address)
 
 ![Home screen](docs/screenshots/home.png)
 ![A Stop result](docs/screenshots/result-stop.png)
