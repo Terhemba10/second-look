@@ -148,6 +148,7 @@ describe('the AI can only add', () => {
 describe('reading on the device', () => {
   it('tidies a chat, hides card numbers and rejects noise', () => {
     expect(tidyOcr('Please buy the cards today 14:05 //\n|| ~\nCard 4111 1111 1111 1111 9:12 PM', 80)).toBe('Please buy the cards today\nCard [hidden card number]');
+    expect(tidyOcr('| need you to buy the cards', 80)).toBe('I need you to buy the cards');
     expect(tidyOcr('qz x\n#@', 80)).toBe('');
     expect(tidyOcr('these words are all here', 20)).toBe('');
   });

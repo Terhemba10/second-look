@@ -170,12 +170,12 @@ export function Result() {
     : result.reason === 'used_up' ? 'Try again tomorrow.'
     : result.reason === 'not_agreed' ? 'For a fuller check, tick the AI box further down.'
     : result.reason === 'unavailable' ? 'Try again a little later.'
-    : draft.ocrFailed || result.level === 'unchecked' ? 'Paste the words of the chat for a fuller check.'
+    : draft.ocrFailed || !result.messages.length ? 'Paste the words of the chat for a fuller check.'
     : 'Paste more of the chat for a fuller check.';
   const why = result.level === 'unchecked' ? '' : whyCommon(result.flags);
   const how = result.usedAI
     ? `Checked by our rules and a Google AI.${result.ai ? ` AI checks left today: ${result.ai.left} of ${result.ai.limit}.` : ''}`
-    : draft.fromPictures ? 'Read on your device and checked by our rules.' : 'Checked by our rules.';
+    : draft.fromPictures ? 'Checked on your device and by our rules.' : 'Checked by our rules.';
   const download = async () => {
     try { await (await import('../lib/pdf')).downloadReport(caseData); setError(''); } catch { setError('I could not make the PDF. Please try again.'); }
   };
@@ -209,7 +209,7 @@ export function Result() {
               <ul className="stack plain">{rest.map((f) => <Reason key={f.id} flag={f} />)}</ul>
             </details>
           )}
-          {result.messages.length > 0 && (
+          {result.messages.length > 0 && result.flags.length > 0 && (
             <details className="card">
               <summary>See the warning signs in the conversation</summary>
               <p className="small muted">Highlighted messages matched something above.</p>

@@ -259,3 +259,5 @@ details[open] > summary { margin-bottom: var(--s2); }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 @media print { .sidebar, .topbar, .actions { display: none; } }
+
+ul.card { padding-left: calc(var(--s3) + 1.25em); }
