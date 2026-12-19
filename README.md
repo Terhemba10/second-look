@@ -32,7 +32,7 @@ Reported figures understate reality because most victims never report. How each 
 - **Guided chat:** send a screenshot or paste the chat. The guide reads it, runs the checks, asks before using AI, and shows the result in the conversation. It is not a general chatbot.
 - **Red-flag check:** 26 warning signs, with the matching messages quoted and highlighted.
 - **Result:** Low concern, Caution or Stop. Never "Safe". A Stop screen has exactly three next steps.
-- **Scam-signal research:** website age, email type, and links to search for scam reports yourself. Every item says *Found a warning sign*, *Found nothing* or *Could not check*.
+- **What you told me about them:** your details listed back, things that do not fit, and links you open yourself (reverse image search, username and name searches, a live video call guide). We do not look anyone up.
 - **Payment memory:** log payments and see the pattern ("This is your 4th payment to this person").
 - **Trusted people:** a read-only link (expires in 14 days), a PDF, or an email. Only when you choose.
 - **Pause and bank helper:** a reminder by email (in a day or two) or calendar, real-world tests, and honest answers for the bank's questions.
@@ -112,7 +112,7 @@ Copy `.env.example` to `.env`. Never commit `.env`. A missing variable switches 
 - Rate limits per IP and user, size and type limits on uploads, no request bodies in logs.
 - No passwords. Email one-time codes only, with per-address limits.
 - A privacy policy, terms and helplines are in the app.
-- Scam-signal research only: it does not look for where anyone lives or works.
+- We do not look anyone up, and the person's details are sent to no outside service from our server.
 - No judgement by country, nationality, race, religion or accent.
 
 ## Testing

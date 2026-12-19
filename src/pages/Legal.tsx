@@ -31,7 +31,7 @@ export function Privacy() {
         <li>Vercel runs the website and keeps standard server logs, including internet addresses.</li>
         <li>Neon stores the database.</li>
         <li>Google (Gmail) delivers sign-in codes, reminders and messages you ask us to send.</li>
-        <li>If you ask us to check a website or email address, its web address is looked up at rdap.org.</li>
+        <li>We do not look up the details you give about someone. The check links open in your own browser.</li>
       </ul>
       <p>These services may process data outside your country.</p>
       <h2>Other people’s information</h2>
