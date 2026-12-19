@@ -204,3 +204,16 @@ describe('helplines by country', () => {
     expect(['GB', 'US', 'CA', 'QA', 'DE', '', null].map(homeCountry)).toEqual(['United Kingdom', 'United States', 'Canada', null, null, null, null]);
   });
 });
+
+describe('wording on the result', () => {
+  const check = (chatText: string) => runCheck({ chatText, about: {}, facts: {}, asks: [], funding: [] }, null);
+  it('quotes a whole amount, never half of one', async () => {
+    const r = await check('Sam: If you pay the $1,500 leave fee I can finally come see you');
+    for (const f of r.flags) for (const phrase of f.phrases) expect(phrase).not.toMatch(/\$1$/);
+  });
+  it('does not call an unchecked chat clear', async () => {
+    const r = await check('Sam: hi there, how are you');
+    expect(r.level).toBe('unchecked');
+    expect(r.how.ai).toBe('too_little');
+  });
+});

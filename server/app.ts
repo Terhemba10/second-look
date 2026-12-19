@@ -88,7 +88,7 @@ export const CheckSchema = z.object({
 const HowSchema = z.object({
   read: z.enum(['gemini', 'device', 'typed', 'failed', 'none']),
   rules: z.number().int().min(0).max(60),
-  ai: z.enum(['ran', 'not_needed', 'not_ticked', 'region', 'used_up', 'busy', 'unavailable']),
+  ai: z.enum(['ran', 'not_needed', 'too_little', 'not_ticked', 'region', 'used_up', 'busy', 'unavailable']),
 });
 
 const CaseSchema = z.object({

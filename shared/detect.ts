@@ -87,6 +87,12 @@ export class FlagBag {
   }
 }
 
+/** A match can stop part way through "£1,500": carry on to the end of the word or number. */
+function wholeWords(text: string, index: number, match: string) {
+  const rest = /[\p{L}\p{N}]$/u.test(match) ? (/^(?:[\p{L}\p{N}]|[,.](?=\p{N}))*/u.exec(text.slice(index + match.length))?.[0] ?? '') : '';
+  return match + rest;
+}
+
 export function scanMessages(messages: Message[], met: boolean, bag: FlagBag) {
   const asked = messages.some((x) => x.from !== 'me' && (ASKING.test(x.text) || /\b(send|lend|transfer|wire|zelle|e-?transfer)\b/i.test(x.text)));
   for (const m of messages) {
@@ -98,7 +104,7 @@ export function scanMessages(messages: Message[], met: boolean, bag: FlagBag) {
         if (!hit) continue;
         if (rule.negatable && NEGATION.test(m.text.slice(0, hit.index))) continue;
         if (rule.overIf?.test(m.text) && !asked) continue;
-        bag.add(rule.id, 'chat', snippet(m.text, hit.index), hit[0].slice(0, 120));
+        bag.add(rule.id, 'chat', snippet(m.text, hit.index), wholeWords(m.text, hit.index, hit[0]).slice(0, 120));
         break;
       }
     }

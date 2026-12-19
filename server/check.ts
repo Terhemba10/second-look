@@ -161,7 +161,7 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
     how: {
       read: sentPictures ? 'gemini' : clean.fromPictures || input.images?.length ? (clean.chatText.trim() ? 'device' : 'failed') : typed.length ? 'typed' : 'none',
       rules: flags.length + general.length,
-      ai: usedAI ? 'ran' : reason ? 'unavailable' : fallbackReason ? 'busy' : 'not_needed',
+      ai: usedAI ? 'ran' : reason ? 'unavailable' : fallbackReason ? 'busy' : level === 'unchecked' ? 'too_little' : 'not_needed',
     },
     transcript: transcript.length ? transcript : undefined,
     reason: wanted && !usedAI ? (reason?.code ?? (fallbackReason ? 'unavailable' : undefined)) : undefined,

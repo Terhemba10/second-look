@@ -90,7 +90,7 @@ export interface TranscriptLine { speaker: 'me' | 'them' | 'unknown'; text: stri
 export interface How {
   read: 'gemini' | 'device' | 'typed' | 'failed' | 'none';
   rules: number;
-  ai: 'ran' | 'not_needed' | 'not_ticked' | 'region' | 'used_up' | 'busy' | 'unavailable';
+  ai: 'ran' | 'not_needed' | 'too_little' | 'not_ticked' | 'region' | 'used_up' | 'busy' | 'unavailable';
   left?: number;
   limit?: number;
 }
