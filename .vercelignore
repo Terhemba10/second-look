@@ -1,0 +1,6 @@
+.env
+.env.*
+.data
+dist
+.claude
+docs/screenshots
