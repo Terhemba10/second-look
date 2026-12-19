@@ -1,21 +1,86 @@
 import type { Image } from '../../shared/types';
 
-/** Shrinks a screenshot in the browser so it uploads quickly and stays under the server limit. */
-export async function toImage(file: File): Promise<Image> {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Please choose a JPG, PNG or WebP picture.');
-  if (file.size > 15_000_000) throw new Error('That picture is too large.');
-  const bitmap = await createImageBitmap(file);
-  let scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-  for (let attempt = 0; attempt < 4; attempt++, scale *= 0.75) {
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const data = canvas.toDataURL('image/jpeg', 0.75).split(',')[1];
-    // Four of these must fit in one request.
-    if (data.length < 1_000_000) return { mediaType: 'image/jpeg', data };
+export const UNREADABLE = 'I couldn’t open that picture. Please take a new screenshot of the chat and try again.';
+export const TOO_BIG = 'That picture is too large for me. Please take a new screenshot of just the chat.';
+export const MAX_SIDE = 1600;
+export const MAX_IMAGES = 4;
+/** Base64 characters per picture: four of these must fit in one request. */
+const MAX_DATA = 1_000_000;
+
+export class PictureError extends Error {}
+
+/**
+ * The parts of a picture to draw. A very tall screenshot is cut into pieces, one under the other:
+ * shrinking it whole to 1600px would leave the words too small to read.
+ */
+export function planSlices(width: number, height: number, room: number) {
+  const count = height > width * 2.5 ? Math.max(1, Math.min(room, Math.ceil(height / (width * 2.2)))) : 1;
+  const part = Math.ceil(height / count);
+  return Array.from({ length: count }, (_, i) => ({ y: i * part, height: Math.min(part, height - i * part) }));
+}
+
+interface Decoded { source: CanvasImageSource; width: number; height: number; close: () => void }
+
+/** createImageBitmap first; some phones fail there but can still show the picture in an <img>. */
+async function decode(blob: Blob): Promise<Decoded> {
+  try {
+    const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+    return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
+  } catch {
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode(); // <img> applies the camera's rotation by itself
+      if (!img.naturalWidth) throw new PictureError(UNREADABLE);
+      return { source: img, width: img.naturalWidth, height: img.naturalHeight, close: () => URL.revokeObjectURL(url) };
+    } catch {
+      URL.revokeObjectURL(url);
+      throw new PictureError(UNREADABLE);
+    }
   }
-  throw new Error('I could not make that picture small enough.');
+}
+
+function encode(picture: Decoded, y: number, height: number): Image {
+  let scale = Math.min(1, MAX_SIDE / Math.max(picture.width, height));
+  for (let attempt = 0; attempt < 5; attempt++, scale *= 0.75) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(picture.width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new PictureError(UNREADABLE);
+    ctx.fillStyle = '#fff'; // see-through parts would otherwise turn black in a JPEG
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(picture.source, 0, y, picture.width, height, 0, 0, canvas.width, canvas.height);
+    const [head, data] = canvas.toDataURL('image/jpeg', 0.85).split(',');
+    if (!head.includes('image/jpeg') || !data) throw new PictureError(UNREADABLE);
+    if (data.length <= MAX_DATA) return { mediaType: 'image/jpeg', data };
+  }
+  throw new PictureError(TOO_BIG);
+}
+
+/**
+ * Turns a chosen file into one or more small JPEGs, all in the browser. The file's declared type is
+ * not trusted or required: Android sometimes leaves it blank or gets it wrong.
+ */
+export async function toImages(file: File, room = MAX_IMAGES): Promise<Image[]> {
+  if (file.size > 30_000_000) throw new PictureError(TOO_BIG);
+  let blob: Blob;
+  try {
+    // Read the bytes straight away: Android can withdraw access to the chosen file later.
+    blob = new Blob([await file.arrayBuffer()], { type: file.type });
+  } catch {
+    throw new PictureError(UNREADABLE);
+  }
+  const picture = await decode(blob);
+  try {
+    if (!picture.width || !picture.height) throw new PictureError(UNREADABLE);
+    return planSlices(picture.width, picture.height, room).map((s) => encode(picture, s.y, s.height));
+  } catch (e) {
+    throw e instanceof PictureError ? e : new PictureError(UNREADABLE); // canvas out of memory and the like
+  } finally {
+    picture.close();
+  }
 }
 
 export function downloadReminder() {

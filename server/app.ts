@@ -58,7 +58,7 @@ export const CheckSchema = z.object({
   platform: optional(40),
   chatText: str(40_000).default(''),
   images: z.array(z.object({
-    mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+    mediaType: z.literal('image/jpeg'), // the browser re-encodes every picture
     data: z.string().max(MAX_IMAGE_B64).regex(/^[A-Za-z0-9+/]+={0,2}$/),
   })).max(4).optional(),
   about: About.default({}),
@@ -84,11 +84,22 @@ const ShareSchema = z.object({
   flags: z.array(z.object({ id: str(40), quotes: z.array(str(220)).max(2).default([]) })).max(40),
 });
 
-const MAGIC: Record<string, (b: Buffer) => boolean> = {
-  'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8,
-  'image/png': (b) => b.subarray(1, 4).toString() === 'PNG',
-  'image/webp': (b) => b.subarray(8, 12).toString() === 'WEBP',
-};
+/** True for a JPEG that is already shrunk: the size is read from its frame header. */
+export function isSmallJpeg(b: Buffer) {
+  if (b[0] !== 0xff || b[1] !== 0xd8) return false;
+  for (let i = 2; i + 9 < b.length; ) {
+    if (b[i] !== 0xff) return false;
+    const marker = b[i + 1];
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      const height = b.readUInt16BE(i + 5);
+      const width = b.readUInt16BE(i + 7);
+      return width > 0 && height > 0 && Math.max(width, height) <= 1600;
+    }
+    if (marker === 0xff) i += 1;
+    else i += 2 + b.readUInt16BE(i + 2);
+  }
+  return false;
+}
 
 export function createApp(deps: Deps) {
   const { db, analyzer, mailer } = deps;
@@ -273,7 +284,7 @@ export function createApp(deps: Deps) {
     await limit(c, 'check', 30, user?.id);
     const { aiConsent, ...input } = await body(c, CheckSchema);
     for (const img of input.images ?? []) {
-      if (!MAGIC[img.mediaType](Buffer.from(img.data.slice(0, 24), 'base64'))) fail(400, 'One of those files is not a picture I can read.');
+      if (!isSmallJpeg(Buffer.from(img.data, 'base64'))) fail(400, 'I couldn’t open that picture. Please take a new screenshot of the chat and try again.');
     }
     let reason: string | undefined;
     let reserved: { key: string }[] | null = null;

@@ -7,7 +7,7 @@ import type { About, CheckInput, Funding } from '../../shared/types';
 import { AiConsent } from '../components/AiConsent';
 import { Choice, ErrorNote, Loading, useLoad } from '../components/ui';
 import { api } from '../lib/api';
-import { toImage } from '../lib/files';
+import { MAX_IMAGES, toImages, UNREADABLE } from '../lib/files';
 import { useApp } from '../lib/state';
 
 const STEPS = ['platform', 'chat', 'about', 'met', 'talking', 'moved', 'asks', 'funding'] as const;
@@ -29,6 +29,7 @@ export function Check() {
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [reading, setReading] = useState(false);
   const [photo, setPhoto] = useState('');
   const navigate = useNavigate();
   const status = useLoad(api.status);
@@ -46,14 +47,27 @@ export function Check() {
   const toggle = <T,>(list: T[], item: T, on: boolean) => (on ? [...list, item] : list.filter((x) => x !== item));
   const go = (n: number) => { moved.current = true; setError(''); setStep(n); window.scrollTo(0, 0); };
 
-  async function addImages(files: FileList | null) {
-    try {
-      const added = await Promise.all([...(files ?? [])].slice(0, 4 - (draft.images?.length ?? 0)).map(toImage));
-      set({ images: [...(draft.images ?? []), ...added] });
-      setError('');
-    } catch (e) {
-      setError((e as Error).message);
+  async function addImages(input: HTMLInputElement) {
+    const files = [...(input.files ?? [])];
+    const added = [...(draft.images ?? [])];
+    let problem = '';
+    setReading(true);
+    // One at a time: phones run short of memory decoding several large pictures together.
+    for (const file of files) {
+      if (added.length >= MAX_IMAGES) {
+        problem = `I can take up to ${MAX_IMAGES} pictures. I kept the first ones.`;
+        break;
+      }
+      try {
+        added.push(...(await toImages(file, MAX_IMAGES - added.length)));
+      } catch (e) {
+        problem = e instanceof Error && e.name !== 'TypeError' && e.message ? e.message : UNREADABLE;
+      }
     }
+    input.value = ''; // only after reading: clearing it sooner can lose the file on Android
+    set({ images: added });
+    setError(problem);
+    setReading(false);
   }
 
   async function next(e: FormEvent) {
@@ -101,7 +115,8 @@ export function Check() {
           <textarea id="chat" value={draft.chatText} maxLength={40000} onChange={(e) => set({ chatText: e.target.value })} placeholder={'Sam: Hello, how are you?\nMe: I am well, thank you.'} />
           {secrets.length > 0 && <p className="note warn" role="status">I spotted a {secrets.join(' and a ')}. I will hide it before anything is sent. Please never share these with anyone.</p>}
           <label className="field" htmlFor="shots" style={{ marginTop: '1rem' }}>Or add screenshots (up to 4)</label>
-          <input id="shots" type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={(e) => { void addImages(e.target.files); e.target.value = ''; }} />
+          <input id="shots" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple disabled={reading} onChange={(e) => void addImages(e.target)} />
+          {reading && <p role="status">Opening your picture…</p>}
           <p className="small muted">I cannot hide details inside a picture, so please cover any card or bank numbers first.</p>
           {(draft.images?.length ?? 0) > 0 && (
             <ul className="row" style={{ listStyle: 'none', padding: 0 }}>
@@ -183,7 +198,7 @@ export function Check() {
       <ErrorNote message={error} />
       <div className="row spread">
         <button type="button" className="btn ghost" onClick={() => (step ? go(step - 1) : navigate('/'))}>Back</button>
-        <button type="submit" className="btn">{step === STEPS.length - 1 ? 'Show me the result' : 'Next'}</button>
+        <button type="submit" className="btn" disabled={reading}>{step === STEPS.length - 1 ? 'Show me the result' : 'Next'}</button>
       </div>
     </form>
   );
