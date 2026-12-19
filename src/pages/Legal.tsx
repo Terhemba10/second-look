@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { PageHeader } from '../components/ui';
 
 const CONTACT = 'secondlookapp.help@gmail.com';
 const UPDATED = '19 December 2026';
@@ -6,8 +7,7 @@ const UPDATED = '19 December 2026';
 export function Privacy() {
   return (
     <div className="stack">
-      <h1>Privacy policy</h1>
-      <p className="small muted">Last updated {UPDATED}</p>
+      <PageHeader title="Privacy policy">Last updated {UPDATED}</PageHeader>
       <p>Second Look is built to keep as little as possible. There is no advertising and no tracking, and your information is never sold.</p>
       <h2>Checking a chat</h2>
       <p>Your chat, screenshots and answers are sent to our server, checked, and then discarded. They are not saved unless you choose to save a case. Card numbers, codes and passwords in typed text are hidden in your browser first.</p>
@@ -40,8 +40,7 @@ export function Privacy() {
 export function Terms() {
   return (
     <div className="stack">
-      <h1>Terms of use</h1>
-      <p className="small muted">Last updated {UPDATED}</p>
+      <PageHeader title="Terms of use">Last updated {UPDATED}</PageHeader>
       <h2>Advice only</h2>
       <p>Second Look points out patterns that often appear in scams. It can be wrong in both directions: it can miss a scam, and it can warn about an honest person. It cannot prove who anyone is, block or reverse a payment, or give legal or financial advice. The decision is yours.</p>
       <h2>Fair use</h2>

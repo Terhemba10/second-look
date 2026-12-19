@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LargeLockup } from '../components/Logo';
-import { Choice, ErrorNote, Loading, useLoad } from '../components/ui';
+import { Button, ButtonLink, Card, Choice, ErrorNote, Field, Loading, PageHeader, useLoad } from '../components/ui';
 import { api } from '../lib/api';
 import { useApp } from '../lib/state';
 
@@ -11,10 +11,15 @@ export function SignIn() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const [problem, setProblem] = useState('');
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError('');
+    const wrong = !sent ? (/^\S+@\S+\.\S+$/.test(email) ? '' : 'Please type your email address, like name@example.com.')
+      : (/^\d{6}$/.test(code) ? '' : 'The code is the 6 numbers in the email.');
+    setProblem(wrong);
+    if (wrong) return;
     try {
       if (!sent) { await api.requestCode(email); setSent(true); }
       else { await api.verify(email, code); navigate('/settings'); }
@@ -24,23 +29,24 @@ export function SignIn() {
   }
 
   return (
-    <form onSubmit={submit} className="stack">
+    <form onSubmit={submit} className="stack" noValidate>
       <LargeLockup />
-      <h1>Sign in with your email</h1>
-      <p>No password. Signing in lets you get reminders and see your saved cases on another device. You do not need it to check someone.</p>
-      {!sent ? (
-        <div><label className="field" htmlFor="email">Email address</label><input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-      ) : (
-        <div>
-          <label className="field" htmlFor="code">The 6-digit code we sent to {email}</label>
-          <input id="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value)} />
-          <p className="small muted">It can take a minute. Check your spam folder too.</p>
+      <PageHeader title="Sign in with your email">No password. Signing in lets you get reminders and see your saved cases on another device. You do not need it to check someone.</PageHeader>
+      <div className="card">
+        {!sent ? (
+          <Field id="email" label="Email address" help="We send a 6-digit code to this address." problem={problem}>
+            <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </Field>
+        ) : (
+          <Field id="code" label={`The 6-digit code we sent to ${email}`} help="It can take a minute. Check your spam folder too." problem={problem}>
+            <input id="code" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} />
+          </Field>
+        )}
+        <ErrorNote message={error} />
+        <div className="row">
+          <Button type="submit">{sent ? 'Sign in' : 'Send me a code'}</Button>
+          {sent && <Button variant="secondary" onClick={() => { setSent(false); setCode(''); setProblem(''); }}>Back</Button>}
         </div>
-      )}
-      <ErrorNote message={error} />
-      <div className="row">
-        <button type="submit" className="btn">{sent ? 'Sign in' : 'Send me a code'}</button>
-        {sent && <button type="button" className="btn ghost" onClick={() => { setSent(false); setCode(''); }}>Back</button>}
       </div>
     </form>
   );
@@ -54,31 +60,31 @@ export function Trusted() {
 
   async function add(e: FormEvent) {
     e.preventDefault();
+    if (!name.trim()) return setProblem('Please type their name.');
     try { await api.addTrusted(name.trim(), email.trim()); setName(''); setEmail(''); setProblem(''); await reload(); }
     catch (err) { setProblem((err as Error).message); }
   }
 
   return (
-    <div className="stack">
-      <h1>Trusted people</h1>
-      <p>Add someone you would like a second opinion from. They are not told, and nothing is shared, until you press share.</p>
+    <div className="stack-lg">
+      <PageHeader title="Trusted people">Add someone you would like a second opinion from. They are not told, and nothing is shared, until you press share.</PageHeader>
       <ErrorNote message={error} />
-      {!data ? <Loading /> : (
-        <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>
+      {!data ? <Loading /> : !data.people.length ? <p className="muted">You have not added anyone yet.</p> : (
+        <ul className="stack plain">
           {data.people.map((p) => (
-            <li key={p.id} className="card row spread">
-              <span><strong>{p.name}</strong><br /><span className="muted">{p.email ?? 'No email added'}</span></span>
-              <button type="button" className="btn quiet" onClick={async () => { await api.removeTrusted(p.id); await reload(); }}>Remove<span className="sr-only"> {p.name}</span></button>
+            <li key={p.id} className="card">
+              <div className="stack-sm"><h2>{p.name}</h2><p className="muted">{p.email ?? 'No email added'}</p></div>
+              <Button variant="text" onClick={async () => { await api.removeTrusted(p.id); await reload(); }}>Remove<span className="sr-only"> {p.name}</span></Button>
             </li>
           ))}
         </ul>
       )}
-      <form onSubmit={add} className="card stack">
+      <form onSubmit={add} className="card" noValidate>
         <h2>Add someone</h2>
-        <div><label className="field" htmlFor="tname">Their name</label><input id="tname" type="text" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <div><label className="field" htmlFor="temail">Their email (optional)</label><input id="temail" type="email" maxLength={120} value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+        <Field id="tname" label="Their name" help="A first name is enough."><input id="tname" type="text" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field id="temail" label="Their email (optional)" help="Only needed if you want us to send them the summary."><input id="temail" type="email" maxLength={120} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <ErrorNote message={problem} />
-        <button type="submit" className="btn">Add person</button>
+        <Button type="submit">Add person</Button>
       </form>
     </div>
   );
@@ -91,7 +97,7 @@ export function Settings() {
 
   return (
     <div className="stack">
-      <h1>Settings and privacy</h1>
+      <PageHeader title="Settings and privacy">How Second Look looks, and what it keeps about you.</PageHeader>
 
       <fieldset className="card">
         <legend className="sr-only">How it looks</legend>
@@ -104,8 +110,8 @@ export function Settings() {
       <section className="card">
         <h2>Sign in</h2>
         {me.data?.email ? (
-          <><p>You are signed in as {me.data.email}.</p><button type="button" className="btn ghost" onClick={async () => { await api.signOut(); reset(); await me.reload(); }}>Sign out</button></>
-        ) : <Link className="btn ghost" to="/sign-in">Sign in with email</Link>}
+          <><p>You are signed in as {me.data.email}.</p><Button variant="secondary" onClick={async () => { await api.signOut(); reset(); await me.reload(); }}>Sign out</Button></>
+        ) : <ButtonLink variant="secondary" to="/sign-in">Sign in with email</ButtonLink>}
       </section>
 
       <section className="card">
@@ -124,17 +130,17 @@ export function Settings() {
           <li>Block or reverse a payment.</li>
           <li>Give legal or financial advice.</li>
         </ul>
-        <p><Link to="/privacy">Privacy policy</Link> · <Link to="/terms">Terms of use</Link></p>
+        <p className="row"><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms of use</Link></p>
       </section>
 
       <section className="card">
         <h2>Delete my data</h2>
         <p>Removes your saved cases, trusted people, shared links, reminders and sign-in.</p>
-        <button type="button" className="btn" onClick={async () => {
+        <Button variant="secondary" onClick={async () => {
           if (!confirm('Delete all your Second Look data? This cannot be undone.')) return;
           try { await api.deleteAll(); reset(); localStorage.clear(); setTheme(theme); await me.reload(); setMessage('Your data has been deleted.'); }
           catch (e) { setMessage((e as Error).message); }
-        }}>Delete my data</button>
+        }}>Delete my data</Button>
         <p role="status">{message}</p>
       </section>
     </div>

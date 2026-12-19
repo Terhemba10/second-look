@@ -128,20 +128,21 @@ Copy `.env.example` to `.env`. Never commit `.env`. A missing variable switches 
 
 ## Brand
 
-The logo is a magnifying glass (a second look) with a heart (the relationship being checked) and a check mark.
+The logo is two overlapping rings on a navy tile: a first look and a second one. The files are built from `public/logo-icon.svg` with `npm run icons`. The wordmark is live text in Inter, "Second" regular and "Look" bold.
 
-| Token | Colour |
-|---|---|
-| `--brand-teal` (tile, primary) | `#0F5C6E` |
-| `--brand-coral` (heart, accents only) | `#F26B5B` |
-| `--brand-white` | `#FFFFFF` |
-| `--brand-ink` (wordmark) | `#0F3D4A` |
-| `--brand-secondary` | `#4B6B75` |
-| `--brand-panel-dark` | `#0B2F3A` |
-| `--brand-tile-outline-dark` | `#3A8A9C` |
-| `--brand-tagline-dark` | `#A9C7CF` |
+| Token | Colour | Use |
+|---|---|---|
+| `--navy` | `#12294D` | brand, sidebar |
+| `--primary` | `#1F5FBF` | buttons, links |
+| `--mint` | `#2BD9A0` | tiny accents, never text on white |
+| `--bg` / `--surface` | `#F6F8FB` / `#FFFFFF` | page and cards |
+| `--line` | `#D9E1EC` | card borders |
+| `--text` / `--muted` | `#0F1B2D` / `#55657C` | text |
+| `--stop-line` / `--stop-bg` | `#C62828` / `#FDECEC` | Stop |
+| `--caution-line` / `--caution-bg` | `#8F5500` / `#FFF4E0` | Caution |
+| `--low-line` / `--low-bg` | `#176F51` / `#E6F6EF` | Low concern |
 
-Tokens live in `src/styles.css`. Logo files are in `public/`: `logo-icon.svg` (source), favicons, Apple touch icon, PWA and maskable icons, `email-logo.png` and `og-image.png`. Regenerate the PNGs with `npm run icons`. Do not stretch, recolour, rotate or add effects. Minimum size 16px, with clear space of a quarter of the icon's width. The wordmark is real text: "Second" at weight 400, "Look" at 500.
+All tokens, type and spacing are defined once in `src/styles.css`. In dark mode the navy tile gets a 2px `#3A5A8C` outline. Do not stretch, recolour, rotate or add effects to the mark.
 
 ## What's next
 

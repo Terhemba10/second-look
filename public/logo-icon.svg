@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Second Look">
-  <rect x="0" y="0" width="120" height="120" rx="28" fill="#0F5C6E"/>
-  <circle cx="52" cy="52" r="28" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-width="8"/>
-  <line x1="73" y1="73" x2="97" y2="97" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/>
-  <path d="M52 66 C 38 56, 36 46, 42 42 C 47 38.5, 52 42, 52 46 C 52 42, 57 38.5, 62 42 C 68 46, 66 56, 52 66 Z" fill="#F26B5B"/>
-  <polyline points="45,51 50,56 59,46" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="120" height="120" rx="30" fill="#12294D"/>
+  <circle cx="47" cy="60" r="25" fill="none" stroke="#FFFFFF" stroke-width="7"/>
+  <circle cx="73" cy="60" r="25" fill="none" stroke="#2BD9A0" stroke-width="7"/>
 </svg>

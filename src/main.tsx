@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { StoreProvider } from './lib/state';
+import '@fontsource-variable/inter';
 import './styles.css';
 
 try { document.documentElement.dataset.theme = localStorage.getItem('sl-theme') ?? 'light'; } catch { /* light */ }

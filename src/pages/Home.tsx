@@ -1,11 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CORE_RULE } from '../../shared/flags';
 import { SAMPLES, type Sample } from '../../shared/samples';
-import { LargeLockup } from '../components/Logo';
-import { Choice, ErrorNote, Loading } from '../components/ui';
+import { ListChecks, MessageSquareText, ShieldCheck } from 'lucide-react';
+import { Helplines } from '../components/Helplines';
+import { LogoIcon } from '../components/Logo';
+import { ButtonLink, Choice, ErrorNote, Loading, Tag } from '../components/ui';
 import { api } from '../lib/api';
 import { emptyDraft, useApp } from '../lib/state';
+
+const HOW = [
+  [MessageSquareText, 'Add the chat', 'Paste the messages or add screenshots, and say what you are being asked for.'],
+  [ListChecks, 'Answer a few questions', 'Where you met, how long you have talked, and whether you have met in person.'],
+  [ShieldCheck, 'See what to do next', 'The warning signs in your own conversation, and calm steps to take.'],
+] as const;
 
 export function Home() {
   const { setDraft, setResult, reset, helper, setHelper } = useApp();
@@ -37,44 +45,59 @@ export function Home() {
 
   if (busy) return <Loading text={`Taking a look at ${busy}…`} />;
 
-  const list = (kind: Sample['kind']) => (
-    <ul className="cards">
-      {SAMPLES.filter((s) => s.kind === kind).map((s) => (
-        <li key={s.id}>
-          <button type="button" className="card" onClick={() => open(s)}>
-            <strong>{s.title}</strong>
-            <span className="muted" style={{ display: 'block' }}>{s.blurb}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-
   return (
-    <div className="stack">
-      <LargeLockup />
-      <div className="centre">
+    <div className="stack-lg">
+      <section className="centre" aria-label="Welcome">
+        <LogoIcon size={72} />
         <h1>A calm second opinion before you send money to someone you met online.</h1>
-        <p><strong>{CORE_RULE}</strong></p>
-        <div className="row" style={{ justifyContent: 'center' }}>
-          <Link className="btn" to="/check" onClick={reset}>Check someone</Link>
-          <Link className="btn ghost" to="/after-loss">I already sent money</Link>
+        <p>{CORE_RULE}</p>
+        <div className="row">
+          <ButtonLink to="/check" onClick={reset}>Check someone</ButtonLink>
+          <ButtonLink variant="secondary" to="/after-loss">I already sent money</ButtonLink>
         </div>
-        <p className="muted small">No sign-up needed. Your chat is not kept unless you choose to save it.</p>
-      </div>
+        <p className="small muted">No sign-up needed. Your chat is not kept unless you choose to save it.</p>
+      </section>
+
+      <section className="stack" aria-labelledby="how">
+        <h2 id="how">How it works</h2>
+        <ol className="grid plain">
+          {HOW.map(([Icon, title, text]) => (
+            <li key={title}>
+              <div className="card">
+                <span className="card-icon"><Icon size={24} aria-hidden="true" /></span>
+                <h3>{title}</h3>
+                <p className="muted">{text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="stack" aria-labelledby="try">
+        <h2 id="try">Try a sample case</h2>
+        <p className="muted">These people and messages are made up.</p>
+        <ErrorNote message={error} />
+        <ul className="grid plain">
+          {SAMPLES.map((s) => (
+            <li key={s.id}>
+              <button type="button" className="card pressable" onClick={() => open(s)}>
+                <Tag tone={s.kind === 'scam' ? 'stop' : 'low'}>{s.kind === 'scam' ? 'Scam pattern' : 'Everyday chat'}</Tag>
+                <h3>{s.title}</h3>
+                <span className="small muted">{s.blurb}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <Choice type="checkbox" name="helper" checked={helper} onChange={setHelper}>
         <strong>I’m helping someone else</strong>
-        <span className="muted" style={{ display: 'block' }}>Sit together. It is their information, and they choose what is shared.</span>
+        <span className="small muted"><br />Sit together. It is their information, and they choose what is shared.</span>
       </Choice>
 
-      <ErrorNote message={error} />
-      <section aria-labelledby="try">
-        <h2 id="try">Try a sample case</h2>
-        <p className="muted">These people and messages are made up.</p>
-        {list('scam')}
-        <h3>Everyday chats, for comparison</h3>
-        {list('control')}
+      <section className="card" aria-labelledby="lines">
+        <h2 id="lines">If you need help now</h2>
+        <Helplines />
       </section>
     </div>
   );

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { CORE_RULE, LEVEL_TEXT } from '../../shared/flags';
+import { CORE_RULE } from '../../shared/flags';
 import { FACE_SWAP_WARNING, REAL_WORLD_TESTS, showsDistress } from '../../shared/links';
 import type { CheckInput, CheckResult, FlagHit, ResearchItem } from '../../shared/types';
 import { AiConsent } from '../components/AiConsent';
 import { SharePanel } from '../components/SharePanel';
-import { Choice, CrisisNote, Empty, ErrorNote, Pill, Timeline } from '../components/ui';
+import { Button, ButtonLink, Card, Choice, CrisisNote, Empty, ErrorNote, Note, Pill, StatusBanner, Tag, Timeline } from '../components/ui';
 import { api } from '../lib/api';
 import { downloadReminder } from '../lib/files';
 import { useApp } from '../lib/state';
@@ -42,14 +42,14 @@ function AiAgain({ input, result }: { input: CheckInput; result: CheckResult }) 
     <section className="stack" aria-label="AI check">
       <AiConsent status={result.ai} checked={agree} onChange={setAgree} />
       {result.ai?.state === 'ready' && (
-        <button type="button" className="btn ghost" disabled={!agree || busy} onClick={async () => {
+        <Button variant="secondary" disabled={!agree || busy} onClick={async () => {
           setBusy(true); setError('');
           try {
             setResult(await api.check({ ...input, aiConsent: true }));
             setDraft((d) => ({ ...d, aiConsent: true }));
           } catch (e) { setError((e as Error).message); }
           setBusy(false);
-        }}>{busy ? 'Checking…' : 'Run the AI check too'}</button>
+        }}>{busy ? 'Checking…' : 'Run the AI check too'}</Button>
       )}
       <ErrorNote message={error} />
     </section>
@@ -64,23 +64,22 @@ function Research({ input }: { input: CheckInput }) {
   const labels = { warning: 'Found a warning sign', nothing: 'Found nothing', unchecked: 'Could not check' };
 
   return (
-    <section className="card" aria-labelledby="research">
-      <h2 id="research">Check their details</h2>
+    <Card id="research" title="Check their details">
       {!has ? <p>Add a photo, phone number, email, website, wallet or username in “Check someone” and I can look for scam signals.</p> : (
         <>
           <p>I only look for scam warning signs. I do not look for where anyone lives or works.</p>
-          <button type="button" className="btn ghost" disabled={busy} onClick={async () => {
+          <Button variant="secondary" disabled={busy} onClick={async () => {
             setBusy(true); setError('');
             try { setItems((await api.research(input.about)).items); } catch (e) { setError((e as Error).message); }
             setBusy(false);
-          }}>{busy ? 'Checking…' : 'Check these details'}</button>
+          }}>{busy ? 'Checking…' : 'Check these details'}</Button>
           <ErrorNote message={error} />
           <div aria-live="polite">
             {items && (
-              <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>
+              <ul className="stack plain">
                 {items.map((i) => (
-                  <li key={i.subject}>
-                    <span className={`pill ${i.label}`}>{labels[i.label]}</span>
+                  <li key={i.subject} className="stack-sm">
+                    <Tag tone={i.label}>{labels[i.label]}</Tag>
                     <h3>{i.subject}</h3>
                     <p>{i.detail}</p>
                     <ul>{i.links.map((l) => <li key={l.url}><a href={l.url} target="_blank" rel="noreferrer">{l.title}</a></li>)}</ul>
@@ -92,7 +91,7 @@ function Research({ input }: { input: CheckInput }) {
           </div>
         </>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -126,18 +125,17 @@ function Pause() {
     }
   }
   return (
-    <section className="card" id="pause" aria-labelledby="pause-h">
-      <h2 id="pause-h">Pause for 24 hours</h2>
+    <Card id="pause" title="Pause for 24 hours">
       <p>While you wait, try these real-world tests:</p>
       <ul>{REAL_WORLD_TESTS.map((t) => <li key={t}>{t}</li>)}</ul>
-      <p className="note warn">{FACE_SWAP_WARNING}</p>
+      <Note warn><p>{FACE_SWAP_WARNING}</p></Note>
       <div className="row">
-        <button type="button" className="btn" onClick={remind}>Email me a reminder tomorrow</button>
-        <button type="button" className="btn ghost" onClick={downloadReminder}>Add to my calendar</button>
+        <Button variant="secondary" onClick={remind}>Email me a reminder tomorrow</Button>
+        <Button variant="secondary" onClick={downloadReminder}>Add to my calendar</Button>
         <Link to="/sign-in">Sign in for email reminders</Link>
       </div>
       <p role="status">{message}</p>
-    </section>
+    </Card>
   );
 }
 
@@ -151,112 +149,115 @@ export function Result() {
   const [error, setError] = useState('');
 
   if (!result) {
-    return <Empty><h1>No result yet</h1><p>Results are not kept after you close the page.</p><Link className="btn" to="/check">Check someone</Link></Empty>;
+    return (
+      <Empty>
+        <h1>No result yet</h1>
+        <p className="muted">Results are not kept after you close the page.</p>
+        <ButtonLink to="/check">Check someone</ButtonLink>
+      </Empty>
+    );
   }
 
-  const text = LEVEL_TEXT[result.level];
   const top = result.flags.slice(0, 5);
   const rest = result.flags.slice(5);
   const quotes = result.flags.flatMap((f) => f.quotes.map((q) => q.replace(/^…|…$/g, '')));
   const distress = showsDistress(result.messages.filter((m) => m.from === 'me').map((m) => m.text).join(' '));
   const payments = draft.payments ?? [];
   const caseData = caseFrom(draft, result, keepChat);
+  const share = <Button variant={result.level === 'stop' ? 'primary' : 'secondary'} onClick={() => setSharing(true)}>Share this with someone I trust</Button>;
 
   return (
-    <div className="stack">
-      {sample && <p className="note">Sample case: {sample}. Everyone in it is made up.</p>}
-      <div className={`banner ${result.level}`}>
-        <p><Pill level={result.level} /></p>
-        <h1>{text.headline}</h1>
-        <p>{text.sub}</p>
+    <div className="stack-lg">
+      <div className="stack">
+        {sample && <p className="small muted">Sample case: {sample}. Everyone in it is made up.</p>}
+        <StatusBanner level={result.level} />
+        {distress && <CrisisNote />}
+        {result.masked.length > 0 && <Note warn><p>I hid a {result.masked.join(' and a ')} before checking.</p></Note>}
+        {result.notes.map((n) => <Note key={n}><p>{n}</p></Note>)}
+        <p className="small muted">
+          {result.usedAI
+            ? `The built-in rules and the AI both looked at this.${result.ai ? ` AI checks left today: ${result.ai.left} of ${result.ai.limit}.` : ''}`
+            : `This check used the built-in rules only, without AI.${result.fallbackReason ? ` ${result.fallbackReason}.` : ''}`}
+        </p>
       </div>
 
-      {distress && <CrisisNote />}
-
-      {result.level === 'stop' && (
-        <section className="card" aria-labelledby="next">
-          <h2 id="next">Three next steps</h2>
-          <ol className="stack">
-            <li><strong>Do not send anything yet. Pause for 24 hours.</strong><br /><a href="#pause">See how to use the pause</a></li>
-            <li><strong>Talk to someone you trust.</strong><br /><button type="button" className="btn" onClick={() => setSharing(true)}>Share this with someone I trust</button></li>
-            <li><strong>If you already sent money, contact your bank right away.</strong><br /><Link to="/after-loss">Get help now</Link></li>
-          </ol>
-        </section>
-      )}
-      {result.level !== 'stop' && (
-        <button type="button" className="btn ghost" onClick={() => setSharing(true)}>Share this with someone I trust</button>
-      )}
-      {sharing && <SharePanel data={caseData} />}
-
-      {result.masked.length > 0 && <p className="note warn">I hid a {result.masked.join(' and a ')} before checking.</p>}
-      {result.usedAI
-        ? <p className="note">The built-in rules and the AI both looked at this.{result.ai && ` AI checks left today: ${result.ai.left} of ${result.ai.limit}.`}</p>
-        : <p className="note">This check used the built-in rules only, without AI.{result.fallbackReason && ` ${result.fallbackReason}.`}</p>}
-      {!result.usedAI && result.messages.length > 0 && <AiAgain input={draft} result={result} />}
-      {result.notes.map((n) => <p key={n} className="note">{n}</p>)}
-
-      <section aria-labelledby="why">
-        <h2 id="why">{top.length ? 'Why' : 'What I looked for'}</h2>
-        {top.length ? <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>{top.map((f) => <Reason key={f.id} flag={f} />)}</ul>
+      <section className="stack" aria-labelledby="why">
+        <h2 id="why">{top.length ? 'What I noticed' : 'What I looked for'}</h2>
+        {top.length ? <ul className="stack plain">{top.map((f) => <Reason key={f.id} flag={f} />)}</ul>
           : <p>Requests for gift cards, crypto, secret or urgent payments, frozen-card stories and other common patterns. None showed up.</p>}
         {rest.length > 0 && (
           <details>
             <summary>Show {rest.length} more warning {rest.length === 1 ? 'sign' : 'signs'}</summary>
-            <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>{rest.map((f) => <Reason key={f.id} flag={f} />)}</ul>
+            <ul className="stack plain">{rest.map((f) => <Reason key={f.id} flag={f} />)}</ul>
           </details>
         )}
+        {result.messages.length > 0 && (
+          <details className="card">
+            <summary>See the warning signs in the conversation</summary>
+            <p className="small muted">Highlighted messages matched something above.</p>
+            <ul className="chat" tabIndex={0} aria-label="Conversation">
+              {result.messages.map((m, i) => {
+                const flagged = m.from !== 'me' && quotes.some((q) => m.text.includes(q));
+                return (
+                  <li key={i} className={`${m.from === 'me' ? 'me' : ''} ${flagged ? 'flagged' : ''}`}>
+                    <strong>{m.from === 'me' ? 'You' : (m.name ?? 'Them')}:</strong> {m.text}
+                    {flagged && <span className="sr-only"> (warning sign)</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        )}
+        {!result.usedAI && result.messages.length > 0 && <AiAgain input={draft} result={result} />}
       </section>
 
-      {payments.length > 0 && (
-        <section className="card" aria-labelledby="pay">
-          <h2 id="pay">Payments so far</h2>
-          <Timeline payments={payments} />
-        </section>
-      )}
-
-      {result.messages.length > 0 && (
-        <details className="card">
-          <summary>See the warning signs in the conversation</summary>
-          <p className="small muted">Highlighted messages matched something above.</p>
-          <ul className="chat stack" tabIndex={0} aria-label="Conversation">
-            {result.messages.map((m, i) => {
-              const flagged = m.from !== 'me' && quotes.some((q) => m.text.includes(q));
-              return (
-                <li key={i} className={`${m.from === 'me' ? 'me' : ''} ${flagged ? 'flagged' : ''}`}>
-                  <strong>{m.from === 'me' ? 'You' : (m.name ?? 'Them')}:</strong> {m.text}
-                  {flagged && <span className="sr-only"> (warning sign)</span>}
-                </li>
-              );
-            })}
-          </ul>
-        </details>
-      )}
-
-      {result.level !== 'low' && <Pause />}
-      <Research input={draft} />
-      <BankHelper input={draft} />
-
-      <section className="note">
-        <h2>I might be wrong</h2>
-        <p>I cannot verify who anyone is. An honest person can set off a warning too. These signs are a reason to check, not proof about them.</p>
-        <p><strong>{CORE_RULE}</strong></p>
+      <section className="stack" aria-labelledby="next">
+        <h2 id="next">What to do now</h2>
+        <div className="card">
+          {result.level === 'stop' ? (
+            <ol className="steps">
+              <li><strong>Do not send anything yet. Pause for 24 hours.</strong><a href="#pause">See how to use the pause</a></li>
+              <li><strong>Talk to someone you trust.</strong>{share}</li>
+              <li><strong>If you already sent money, contact your bank right away.</strong><Link to="/after-loss">Get help now</Link></li>
+            </ol>
+          ) : (
+            <>
+              <p>{CORE_RULE}</p>
+              {share}
+            </>
+          )}
+        </div>
+        {sharing && <SharePanel data={caseData} />}
+        {result.level !== 'low' && <Pause />}
       </section>
 
-      <section className="card" aria-labelledby="save">
-        <h2 id="save">Keep this case?</h2>
+      {payments.length > 0 && <Card id="pay" title="Payments so far"><Timeline payments={payments} /></Card>}
+
+      <div className="stack">
+        <Research input={draft} />
+        <BankHelper input={draft} />
+      </div>
+
+      <Card id="save" title="Keep this case?">
         {saved ? <p role="status">Saved. <Link to={`/cases/${saved}`}>Open it to log payments</Link>.</p> : (
           <>
             <p>If you do nothing, the conversation is deleted when you leave.</p>
             <Choice type="checkbox" name="keep" checked={keepChat} onChange={setKeepChat}>Also keep the conversation text</Choice>
-            <button type="button" className="btn ghost" onClick={async () => {
+            <Button variant="secondary" onClick={async () => {
               try { setSaved((await api.saveCase(caseData)).id); setError(''); } catch (e) { setError((e as Error).message); }
-            }}>Save this case</button>
+            }}>Save this case</Button>
             <ErrorNote message={error} />
           </>
         )}
-      </section>
+      </Card>
 
-      <button type="button" className="btn quiet" onClick={() => { reset(); navigate('/'); }}>Clear this and start again</button>
+      <div className="stack">
+        <Note>
+          <p><strong>I might be wrong.</strong> I cannot verify who anyone is. An honest person can set off a warning too. These signs are a reason to check, not proof about them.</p>
+          {result.level === 'stop' && <p>{CORE_RULE}</p>}
+        </Note>
+        <Button variant="text" onClick={() => { reset(); navigate('/'); }}>Clear this and start again</Button>
+      </div>
     </div>
   );
 }

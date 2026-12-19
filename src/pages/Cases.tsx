@@ -6,7 +6,7 @@ import { maskSecrets } from '../../shared/mask';
 import { FUNDING_LABEL } from '../../shared/payments';
 import type { Funding, Payment } from '../../shared/types';
 import { SharePanel } from '../components/SharePanel';
-import { Empty, ErrorNote, Loading, Pill, Timeline, useLoad } from '../components/ui';
+import { Button, ButtonLink, Card, Empty, ErrorNote, Field, Loading, PageHeader, Pill, Timeline, useLoad } from '../components/ui';
 import { api } from '../lib/api';
 import type { CaseData, SavedCase } from '../lib/types';
 
@@ -15,18 +15,21 @@ export function Cases() {
   if (error) return <ErrorNote message={error} />;
   if (!data) return <Loading />;
   return (
-    <div className="stack">
-      <h1>My cases</h1>
+    <div className="stack-lg">
+      <PageHeader title="My cases">The checks you chose to save, with any payments you logged.</PageHeader>
       {!data.cases.length ? (
-        <Empty><p>Nothing saved. A case is only kept when you choose “Save this case” after a check.</p><Link className="btn" to="/check">Check someone</Link></Empty>
+        <Empty>
+          <p>Nothing saved. A case is only kept when you choose “Save this case” after a check.</p>
+          <ButtonLink to="/check">Check someone</ButtonLink>
+        </Empty>
       ) : (
-        <ul className="cards">
+        <ul className="grid plain">
           {data.cases.map((c) => (
             <li key={c.id}>
-              <Link className="card" to={`/cases/${c.id}`}>
+              <Link className="card pressable" to={`/cases/${c.id}`}>
                 <Pill level={c.level} />
                 <h2>{c.name}</h2>
-                <span className="muted">{c.payments.length} payment{c.payments.length === 1 ? '' : 's'} logged</span>
+                <span className="small muted">{c.payments.length} payment{c.payments.length === 1 ? '' : 's'} logged</span>
               </Link>
             </li>
           ))}
@@ -69,22 +72,22 @@ function PaymentForm({ currency, onAdd }: { currency: Payment['currency']; onAdd
     <form onSubmit={submit} className="stack">
       <h3>Log a payment</h3>
       <p className="small muted">Never type card or account numbers here.</p>
-      <div><label className="field" htmlFor="amount">Amount</label><input id="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required value={form.amount} onChange={(e) => set({ amount: e.target.value })} /></div>
-      <div><label className="field" htmlFor="currency">Currency</label>
+      <Field id="amount" label="Amount"><input id="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required value={form.amount} onChange={(e) => set({ amount: e.target.value })} /></Field>
+      <Field id="currency" label="Currency">
         <select id="currency" value={form.currency} onChange={(e) => set({ currency: e.target.value as Payment['currency'] })}>
           <option value="£">Pounds (£)</option><option value="$">US dollars ($)</option><option value="C$">Canadian dollars (C$)</option><option value="€">Euros (€)</option>
-        </select></div>
-      <div><label className="field" htmlFor="date">Date</label><input id="date" type="date" required max={today} value={form.date} onChange={(e) => set({ date: e.target.value })} /></div>
-      <div><label className="field" htmlFor="method">How you paid</label>
+        </select></Field>
+      <Field id="date" label="Date"><input id="date" type="date" required max={today} value={form.date} onChange={(e) => set({ date: e.target.value })} /></Field>
+      <Field id="method" label="How you paid">
         <select id="method" value={form.method} onChange={(e) => set({ method: e.target.value })}>
           {['Bank transfer', 'Card', 'Cash', 'Gift cards', 'Crypto transfer', 'Money transfer service', 'Other'].map((m) => <option key={m}>{m}</option>)}
-        </select></div>
-      <div><label className="field" htmlFor="purpose">What it was for</label><input id="purpose" type="text" maxLength={120} value={form.purpose} onChange={(e) => set({ purpose: e.target.value })} /></div>
-      <div><label className="field" htmlFor="funding">Where the money came from</label>
+        </select></Field>
+      <Field id="purpose" label="What it was for"><input id="purpose" type="text" maxLength={120} value={form.purpose} onChange={(e) => set({ purpose: e.target.value })} /></Field>
+      <Field id="funding" label="Where the money came from">
         <select id="funding" value={form.funding} onChange={(e) => set({ funding: e.target.value as Funding })}>
           {Object.entries(FUNDING_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select></div>
-      <button type="submit" className="btn">Add payment</button>
+        </select></Field>
+      <Button type="submit">Add payment</Button>
     </form>
   );
 }
@@ -108,30 +111,29 @@ export function CaseDetail() {
   return (
     <div className="stack">
       <Link to="/cases">Back to my cases</Link>
-      <h1>{current.name}</h1>
-      <p><Pill level={current.level} /></p>
+      <PageHeader title={current.name}><Pill level={current.level} /></PageHeader>
 
-      <section className="card"><h2>Payments</h2>
+      <Card title="Payments">
         <Timeline payments={current.payments} onRemove={(pid) => void save(withPayments(current, current.payments.filter((p) => p.id !== pid)))} />
         <PaymentForm currency={current.payments.at(-1)?.currency ?? '£'} onAdd={(p) => save(withPayments(current, [...current.payments, p]))} />
         <ErrorNote message={problem} />
-      </section>
+      </Card>
 
-      <section className="card"><h2>Warning signs</h2>
+      <Card title="Warning signs">
         {!current.flags.length && <p>No common warning signs, but I can’t verify who this person is.</p>}
-        <ul>{current.flags.map((f) => <li key={f.id}><strong>{FLAG_BY_ID.get(f.id)?.title}</strong>{f.quotes.map((q) => <blockquote key={q}>“{q}”</blockquote>)}</li>)}</ul>
-      </section>
+        <ul className="stack plain">{current.flags.map((f) => <li key={f.id} className="stack-sm"><strong>{FLAG_BY_ID.get(f.id)?.title}</strong>{f.quotes.map((q) => <blockquote key={q}>“{q}”</blockquote>)}</li>)}</ul>
+      </Card>
 
       <div className="row">
-        <button type="button" className="btn" onClick={() => void import('../lib/pdf').then((m) => m.downloadReport(current))}>Download PDF report</button>
-        <button type="button" className="btn ghost" onClick={() => setSharing(true)}>Share with someone I trust</button>
-        <Link className="btn ghost" to="/after-loss">I already sent money</Link>
+        <Button onClick={() => void import('../lib/pdf').then((m) => m.downloadReport(current))}>Download PDF report</Button>
+        <Button variant="secondary" onClick={() => setSharing(true)}>Share with someone I trust</Button>
+        <ButtonLink variant="secondary" to="/after-loss">I already sent money</ButtonLink>
       </div>
       {sharing && <SharePanel data={current} />}
-      <button type="button" className="btn quiet" onClick={async () => {
+      <Button variant="text" onClick={async () => {
         if (!confirm(`Delete the case for ${current.name}? This cannot be undone.`)) return;
         try { await api.deleteCase(id!); navigate('/cases'); } catch (e) { setProblem((e as Error).message); }
-      }}>Delete this case</button>
+      }}>Delete this case</Button>
     </div>
   );
 }

@@ -10,9 +10,9 @@ export interface Mailer {
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 export function emailHtml(text: string, baseUrl: string) {
-  const body = text.split('\n\n').map((p) => `<p style="margin:0 0 16px">${esc(p).replace(/\n/g, '<br>').replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#0F5C6E">$1</a>')}</p>`).join('');
-  return `<div style="font-family:Arial,sans-serif;font-size:18px;line-height:1.6;color:#0F3D4A;max-width:560px;margin:0 auto;padding:24px">
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:24px"><tr><td style="padding-right:10px"><img src="${esc(baseUrl)}/email-logo.png" width="40" height="40" alt=""></td><td style="font-size:22px;color:#0F3D4A">Second <span style="font-weight:500">Look</span></td></tr></table>${body}</div>`;
+  const body = text.split('\n\n').map((p) => `<p style="margin:0 0 16px">${esc(p).replace(/\n/g, '<br>').replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#1F5FBF">$1</a>')}</p>`).join('');
+  return `<div style="font-family:Arial,sans-serif;font-size:18px;line-height:1.6;color:#12294D;max-width:560px;margin:0 auto;padding:24px">
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:24px"><tr><td style="padding-right:10px"><img src="${esc(baseUrl)}/email-logo.png" width="40" height="40" alt=""></td><td style="font-size:22px;color:#12294D">Second <span style="font-weight:700">Look</span></td></tr></table>${body}</div>`;
 }
 
 export function reminderText() {

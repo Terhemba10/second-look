@@ -25,7 +25,7 @@ export async function downloadReport(data: CaseData, notes = '') {
   let y = 16;
   const icon = await logo();
   if (icon) doc.addImage(icon, 'PNG', 16, y - 4, 14, 14);
-  doc.setTextColor('#0F3D4A').setFontSize(20).setFont('helvetica', 'normal').text('Second', 34, y + 6);
+  doc.setTextColor('#12294D').setFontSize(20).setFont('helvetica', 'normal').text('Second', 34, y + 6);
   const w = doc.getTextWidth('Second ');
   doc.setFont('helvetica', 'bold').text('Look', 34 + w, y + 6);
   y += 22;

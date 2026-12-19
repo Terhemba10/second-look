@@ -1,6 +1,6 @@
-import { Link, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
-import { LogoIcon } from './components/Logo';
+import { ButtonLink, Empty } from './components/ui';
 import { CaseDetail, Cases } from './pages/Cases';
 import { Check } from './pages/Check';
 import { AfterLoss, Help, Learn } from './pages/Guides';
@@ -11,11 +11,10 @@ import { Settings, SignIn, Trusted } from './pages/Account';
 import { Shared } from './pages/Shared';
 
 const NotFound = () => (
-  <div className="centre">
-    <LogoIcon size={48} label="Second Look" />
+  <Empty>
     <h1>I could not find that page</h1>
-    <Link to="/">Go to Home</Link>
-  </div>
+    <ButtonLink to="/">Go to Home</ButtonLink>
+  </Empty>
 );
 
 export function App() {

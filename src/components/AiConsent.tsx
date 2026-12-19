@@ -1,5 +1,5 @@
 import type { AiStatus } from '../../shared/types';
-import { Choice } from './ui';
+import { Choice, Note } from './ui';
 
 export const AI_NOTICE = 'Your text will be sent to Google’s free Gemini service. On the free tier, Google may use it to improve its products. Don’t include names, bank details or passwords.';
 
@@ -13,11 +13,11 @@ export function AiConsent({ status, checked, onChange }: { status: AiStatus | un
       used_up: `AI checks left today: 0 of ${status.limit}. They come back at midnight UTC.`,
       busy_today: 'Today’s AI checks for everyone are used up. Please try again tomorrow.',
     }[status.state];
-    return <p className="note">{why} The rule-based check still runs, and it is free and unlimited.</p>;
+    return <Note><p>{why} The rule-based check still runs, and it is free and unlimited.</p></Note>;
   }
   return (
-    <div className="note">
-      <p><strong>Optional AI check</strong></p>
+    <div className="card">
+      <h2>Optional AI check</h2>
       <p id="ai-notice">{AI_NOTICE}</p>
       <p className="small">People at Google may read it. Screenshots are sent too, and I cannot hide anything inside a picture.</p>
       <Choice type="checkbox" name="aiConsent" checked={checked} onChange={onChange}>I agree. Also check with AI (18 or over)</Choice>

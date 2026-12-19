@@ -4,8 +4,8 @@
   "description": "A calm second opinion before you send money.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#0F5C6E",
+  "background_color": "#F6F8FB",
+  "theme_color": "#12294D",
   "icons": [
     {
       "src": "/icon-192.png",

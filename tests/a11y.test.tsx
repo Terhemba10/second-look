@@ -51,7 +51,7 @@ describe('contrast (WCAG AA)', () => {
   };
   const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 
-  const text = [['text', 'bg'], ['text', 'surface'], ['muted', 'bg'], ['muted', 'surface'], ['text', 'tint'], ['muted', 'tint'], ['primary', 'bg'], ['primary', 'surface'], ['on-primary', 'primary'], ['text', 'mark'], ['text', 'stop-bg'], ['text', 'caution-bg'], ['stop-line', 'surface'], ['stop-line', 'stop-bg'], ['caution-line', 'caution-bg'], ['caution-line', 'surface']];
+  const text = [['text', 'bg'], ['text', 'surface'], ['muted', 'bg'], ['muted', 'surface'], ['text', 'tint'], ['muted', 'tint'], ['primary', 'bg'], ['primary', 'surface'], ['on-primary', 'primary'], ['text', 'mark'], ['text', 'stop-bg'], ['text', 'caution-bg'], ['stop-line', 'surface'], ['stop-line', 'stop-bg'], ['caution-line', 'caution-bg'], ['caution-line', 'surface'], ['low-line', 'low-bg'], ['low-line', 'surface'], ['on-navy', 'navy'], ['on-navy', 'navy-hover'], ['on-navy', 'navy-active'], ['on-primary', 'primary-hover']];
   const controls = [['control-line', 'surface'], ['control-line', 'bg'], ['primary', 'tint']];
 
   for (const [name, tokens] of [['light', light], ['dark', dark]] as const) {

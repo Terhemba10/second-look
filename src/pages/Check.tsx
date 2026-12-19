@@ -5,13 +5,22 @@ import { maskSecrets } from '../../shared/mask';
 import { FUNDING_LABEL } from '../../shared/payments';
 import type { About, CheckInput, Funding } from '../../shared/types';
 import { AiConsent } from '../components/AiConsent';
-import { Choice, ErrorNote, Loading, useLoad } from '../components/ui';
+import { Button, Choice, ErrorNote, Field, Loading, Note, StepIndicator, useLoad } from '../components/ui';
 import { api } from '../lib/api';
 import { MAX_IMAGES, toImages, UNREADABLE } from '../lib/files';
 import { useApp } from '../lib/state';
 
 const STEPS = ['platform', 'chat', 'about', 'met', 'talking', 'moved', 'asks', 'funding'] as const;
 const PLATFORMS = ['Facebook', 'Instagram', 'WhatsApp', 'Dating app', 'X', 'Telegram', 'Text message', 'Other'];
+const HELP: Partial<Record<string, string>> = {
+  name: 'A first name or nickname is enough.',
+  username: 'Copy it from their profile page.',
+  phone: 'Include the country code if you can, such as +44.',
+  email: 'As it appears on their messages.',
+  website: 'Any link to a shop, bank or trading site.',
+  wallet: 'The long code they asked you to send crypto to.',
+  business: 'An employer, bank, charity or trading firm.',
+};
 const ABOUT: [keyof About & string, string, string?][] = [
   ['name', 'Name they use'], ['username', 'Profile link or username'], ['phone', 'Their phone number'], ['email', 'Their email address'],
   ['website', 'A website they sent you'], ['wallet', 'A crypto wallet address'], ['business', 'A company or organisation they mention'],
@@ -89,41 +98,43 @@ export function Check() {
 
   if (busy) return <Loading text="Taking a careful look. This can take up to a minute." />;
 
-  const radios = (name: string, options: [string, string][], value: string | undefined, pick: (v: string) => void) =>
-    options.map(([v, label]) => <Choice key={v} type="radio" name={name} checked={value === v} onChange={() => pick(v)}>{label}</Choice>);
+  const radios = (name: string, options: [string, string][], value: string | undefined, pick: (v: string) => void) => (
+    <div className={options.length > 4 ? 'choices two' : 'choices'}>
+      {options.map(([v, label]) => <Choice key={v} type="radio" name={name} checked={value === v} onChange={() => pick(v)}>{label}</Choice>)}
+    </div>
+  );
 
   const title = (text: string) => <legend><h1 ref={heading} tabIndex={-1}>{text}</h1></legend>;
 
   return (
-    <form onSubmit={next} className="stack">
-      {helper && <p className="note">You are helping someone. Ask them before you type or paste anything, and let them decide what is shared.</p>}
-      <div>
-        <p className="small muted">Step {step + 1} of {STEPS.length}</p>
-        <progress max={STEPS.length} value={step + 1} aria-label={`Step ${step + 1} of ${STEPS.length}`} />
-      </div>
+    <form onSubmit={next} className="stack-lg" noValidate>
+      {helper && <Note><p>You are helping someone. Ask them before you type or paste anything, and let them decide what is shared.</p></Note>}
+      <StepIndicator step={step + 1} total={STEPS.length} />
 
       {id === 'platform' && (
-        <fieldset>{title('Where did you meet them?')}
+        <fieldset className="stack">{title('Where did you meet them?')}
+          <p className="muted">Choose the place where you first got talking.</p>
           {radios('platform', PLATFORMS.map((p) => [p, p]), draft.platform, (v) => set({ platform: v }))}
         </fieldset>
       )}
 
       {id === 'chat' && (
-        <fieldset>{title('Add your conversation')}
-          <p>Copy and paste the messages, or add screenshots. I never ask to sign in to your social accounts.</p>
-          <label className="field" htmlFor="chat">Paste the messages</label>
-          <textarea id="chat" value={draft.chatText} maxLength={40000} onChange={(e) => set({ chatText: e.target.value })} placeholder={'Sam: Hello, how are you?\nMe: I am well, thank you.'} />
-          {secrets.length > 0 && <p className="note warn" role="status">I spotted a {secrets.join(' and a ')}. I will hide it before anything is sent. Please never share these with anyone.</p>}
-          <label className="field" htmlFor="shots" style={{ marginTop: '1rem' }}>Or add screenshots (up to 4)</label>
-          <input id="shots" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple disabled={reading} onChange={(e) => void addImages(e.target)} />
+        <fieldset className="stack">{title('Add your conversation')}
+          <p className="muted">Copy and paste the messages, or add screenshots. I never ask to sign in to your social accounts.</p>
+          <Field id="chat" label="Paste the messages" help="Put each message on its own line, with the name first if you can.">
+            <textarea id="chat" value={draft.chatText} maxLength={40000} onChange={(e) => set({ chatText: e.target.value })} placeholder={'Sam: Hello, how are you?\nMe: I am well, thank you.'} />
+          </Field>
+          {secrets.length > 0 && <Note warn role="status"><p>I spotted a {secrets.join(' and a ')}. I will hide it before anything is sent. Please never share these with anyone.</p></Note>}
+          <Field id="shots" label="Or add screenshots (up to 4)" help="I cannot hide details inside a picture, so please cover any card or bank numbers first.">
+            <input id="shots" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple disabled={reading} onChange={(e) => void addImages(e.target)} />
+          </Field>
           {reading && <p role="status">Opening your picture…</p>}
-          <p className="small muted">I cannot hide details inside a picture, so please cover any card or bank numbers first.</p>
           {(draft.images?.length ?? 0) > 0 && (
-            <ul className="row" style={{ listStyle: 'none', padding: 0 }}>
+            <ul className="row plain">
               {draft.images!.map((img, i) => (
-                <li key={i}>
-                  <img src={`data:${img.mediaType};base64,${img.data}`} alt={`Screenshot ${i + 1}`} style={{ height: 110, display: 'block' }} />
-                  <button type="button" className="btn quiet" onClick={() => set({ images: draft.images!.filter((_, n) => n !== i) })}>Remove<span className="sr-only"> screenshot {i + 1}</span></button>
+                <li key={i} className="stack-sm">
+                  <img className="thumb" src={`data:${img.mediaType};base64,${img.data}`} alt={`Screenshot ${i + 1}`} />
+                  <Button variant="text" onClick={() => set({ images: draft.images!.filter((_, n) => n !== i) })}>Remove<span className="sr-only"> screenshot {i + 1}</span></Button>
                 </li>
               ))}
             </ul>
@@ -132,73 +143,76 @@ export function Check() {
       )}
 
       {id === 'about' && (
-        <fieldset>{title('What do you know about them?')}
-          <p>All of these are optional. Skip anything you do not have.</p>
-          <div className="stack">
-            {ABOUT.map(([key, label]) => (
-              <div key={key}>
-                <label className="field" htmlFor={key}>{label}</label>
-                <input id={key} type="text" autoComplete="off" maxLength={key === 'name' ? 60 : 120} value={(draft.about[key] as string) ?? ''} onChange={(e) => set({ about: { ...draft.about, [key]: e.target.value } })} />
-              </div>
-            ))}
-            <div>
-              <label className="field" htmlFor="photo">A screenshot of their profile photo</label>
-              <input id="photo" type="file" accept="image/*" onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                setPhoto(URL.createObjectURL(file));
-                set({ about: { ...draft.about, hasPhoto: true } });
-              }} />
-              {photo && <img src={photo} alt="Their profile photo" style={{ height: 110 }} />}
-              <p className="small muted">The photo stays on your device. I will show you how to search for it yourself.</p>
-            </div>
-          </div>
+        <fieldset className="stack">{title('What do you know about them?')}
+          <p className="muted">All of these are optional. Skip anything you do not have.</p>
+          {ABOUT.map(([key, label]) => {
+            const value = (draft.about[key] as string) ?? '';
+            return (
+              <Field key={key} id={key} label={label} help={HELP[key]}
+                problem={key === 'email' && value.length > 3 && !value.includes('@') ? 'An email address usually has an @ in it. You can carry on if this is all you have.' : undefined}>
+                <input id={key} type="text" autoComplete="off" maxLength={key === 'name' ? 60 : 120} value={value} onChange={(e) => set({ about: { ...draft.about, [key]: e.target.value } })} />
+              </Field>
+            );
+          })}
+          <Field id="photo" label="A screenshot of their profile photo" help="The photo stays on your device. I will show you how to search for it yourself.">
+            <input id="photo" type="file" accept="image/*" onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              setPhoto(URL.createObjectURL(file));
+              set({ about: { ...draft.about, hasPhoto: true } });
+            }} />
+            {photo && <img className="thumb" src={photo} alt="Their profile photo" onError={() => setPhoto('')} />}
+          </Field>
         </fieldset>
       )}
 
       {id === 'met' && (
-        <fieldset>{title('Have you met them in person?')}
+        <fieldset className="stack">{title('Have you met them in person?')}
           {radios('met', [['yes', 'Yes, face to face'], ['no', 'No, not yet']], draft.facts.metInPerson, (v) => setFact({ metInPerson: v as 'yes' | 'no' }))}
-          <p className="note">A video call does not count. Face-swap tools can fake a live call.</p>
+          <Note><p>A video call does not count. Face-swap tools can fake a live call.</p></Note>
         </fieldset>
       )}
 
       {id === 'talking' && (
-        <fieldset>{title('How long have you been talking?')}
+        <fieldset className="stack">{title('How long have you been talking?')}
           {radios('talking', [['days', 'A few days'], ['weeks', 'A few weeks'], ['months', 'A few months'], ['year', 'A year or more']], draft.facts.talkingFor, (v) => setFact({ talkingFor: v as 'days' }))}
         </fieldset>
       )}
 
       {id === 'moved' && (
-        <fieldset>{title('Did the chat move to another app early on?')}
+        <fieldset className="stack">{title('Did the chat move to another app early on?')}
           {radios('moved', [['yes', 'Yes'], ['no', 'No'], ['unsure', 'I’m not sure']], draft.facts.movedApps, (v) => setFact({ movedApps: v as 'yes' }))}
         </fieldset>
       )}
 
       {id === 'asks' && (
-        <fieldset>{title('What are they asking for?')}
-          <p>Tick everything that fits, even if it only came up once. You can tick nothing.</p>
+        <fieldset className="stack">{title('What are they asking for?')}
+          <p className="muted">Tick everything that fits, even if it only came up once. You can tick nothing.</p>
+          <div className="choices">
           {ASK_FLAGS.map((f) => (
             <Choice key={f.id} type="checkbox" name="asks" checked={draft.asks.includes(f.id)} onChange={(on) => setDraft((d) => ({ ...d, asks: toggle(d.asks, f.id, on) }))}>{f.ask}</Choice>
           ))}
+          </div>
         </fieldset>
       )}
 
       {id === 'funding' && (
-        <fieldset>{title('Where would the money come from?')}
-          <p>Tick all that apply, or none.</p>
+        <fieldset className="stack">{title('Where would the money come from?')}
+          <p className="muted">Tick all that apply, or none.</p>
+          <div className="choices two">
           {(Object.entries(FUNDING_LABEL) as [Funding, string][]).map(([v, label]) => (
             <Choice key={v} type="checkbox" name="funding" checked={draft.funding.includes(v)} onChange={(on) => setDraft((d) => ({ ...d, funding: toggle(d.funding, v, on) }))}>{label}</Choice>
           ))}
+          </div>
         </fieldset>
       )}
 
       {id === 'funding' && <AiConsent status={status.data?.ai} checked={!!draft.aiConsent} onChange={(aiConsent) => set({ aiConsent })} />}
 
       <ErrorNote message={error} />
-      <div className="row spread">
-        <button type="button" className="btn ghost" onClick={() => (step ? go(step - 1) : navigate('/'))}>Back</button>
-        <button type="submit" className="btn" disabled={reading}>{step === STEPS.length - 1 ? 'Show me the result' : 'Next'}</button>
+      <div className="actions">
+        <Button variant="secondary" onClick={() => (step ? go(step - 1) : navigate('/'))}>Back</Button>
+        <Button type="submit" disabled={reading}>{step === STEPS.length - 1 ? 'Show me the result' : 'Next'}</Button>
       </div>
     </form>
   );
