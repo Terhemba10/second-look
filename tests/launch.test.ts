@@ -22,13 +22,13 @@ const check = async (call: ReturnType<typeof testApp>['call'], ip = '10.0.0.1', 
   (await call('/check', 'POST', body, { 'x-real-ip': ip, 'x-vercel-ip-country': country })).json();
 
 describe('the five sample cases', () => {
-  const expected = ['stop', 'stop', 'stop', 'low', 'low'];
-  it.each([['without AI', false], ['with the AI step', true]])('%s', async (_label, aiConsent) => {
+  it.each([['without AI', false, 'partial'], ['with the AI step', true, 'low']] as const)('%s', async (_label, aiConsent, ordinary) => {
     const { call } = aiApp({ aiDailyLimit: 10 });
     const results = [];
     for (const s of SAMPLES) results.push(await check(call, '10.1.0.1', { ...s.input, aiConsent }));
-    expect(results.map((r) => r.level)).toEqual(expected);
-    expect(results.every((r) => r.usedAI === false)).toBe(true); // all five are clear to the rules
+    // The two ordinary samples mention money, so only the AI step may call them low concern.
+    expect(results.map((r) => r.level)).toEqual(['stop', 'stop', 'stop', ordinary, ordinary]);
+    expect(results.map((r) => r.usedAI)).toEqual([false, false, false, aiConsent, aiConsent]);
   });
 });
 

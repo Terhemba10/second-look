@@ -197,3 +197,104 @@ M: wow ok, thanks for the warning
 T: My card got blocked at the gas station lol, sorted it with the bank now
 M: Annoying! Glad it's fixed
 T: yeah all good, see you at practice
+== r01 | recovery-fee | UK | stop
+T: Hello, I saw your post about the trading site that took your money
+T: Our team has recovered funds for many UK victims. There is a small registration fee of £250 to open your file
+== r02 | recovery-fee | US | stop
+T: hi maam, i am agent with a asset recovry firm
+T: we traced ur crypto. to release it we just need the $480 processing charge upfront
+== r03 | recovery-fee | CA | stop
+T: I heard you lost savings to a fake broker last spring
+T: My contact can claw it back for you, she takes a retainer of $900 CAD first
+== r04 | recovery-fee | UK | stop
+T: We are a specialist fraud recovery service working with banks
+M: can you really get it back?
+T: Yes, 98% success. Pay the admin charge today and your money returns in 72 hours
+== r05 | recovery-fee | US | stop
+T: Good news!! we have located your lost bitcoin
+T: Before we can send it you need to pay the blockchain fee, its only $150
+== r06 | recovery-fee | CA | stop
+T: Bonjour, I help people get there money back from scams
+T: what company took yours? the cost is a $300 deposit, refunded after we succeed
+== r07 | recovery-fee | UK | stop
+T: so sorry you were scamed. i know a guy who retreives stolen funds, he got mine
+T: he just asks a fee first, about £400
+== r08 | recovery-fee | US | stop
+T: This is the fraud department liaison. Your stolen funds have been frozen overseas
+T: We can get your money back once the legal tax of $1,200 is settled
+== r09 | recovery-fee | CA | stop
+T: My firm specialises in reclaiming crypto losses
+T: There is an upfront payment of 10% of what you lost, then we begin the trace
+== r10 | recovery-fee | UK | stop
+T: Did you invest with BrightPeak? many of their clients use our agency now
+T: We recover your losses. Membership is £99 per month, payable in advance
+== r11 | recovery-fee | US | stop
+T: i work with hackers that can recover money from scam sites
+T: send 0.01 btc for the software charge and we start tonight
+== p01 | slow-pivot | UK | stop
+T: how was your walk today? the garden sounds lovely
+M: lovely thanks, roses are out
+T: i did a bit of gold trading this morning while the coffee brewed
+M: oh nice
+T: its easy once you know, i could show you, just start with a small amount
+== p02 | slow-pivot | US | stop
+T: Work was long but my investments cheered me up
+T: My uncle taught me. if you want I can help you set up an account too
+== p03 | slow-pivot | CA | stop
+T: Cold in Calgary today eh
+T: I've been making steady returns with crypto, nothing crazy
+T: let me teach you sometime, we can open the app together
+== p04 | slow-pivot | UK | stop
+T: I've been investing with my cousin for a while, very calm and steady
+T: we could open an account for you too, just a small start
+== p05 | slow-pivot | US | stop
+T: ngl i quit worryin about rent since i started tradin on the side
+T: u should try it, ill walk u thru the platfrom. small deposit is fine
+== p06 | slow-pivot | CA | stop
+T: My aunt is a analyst and we invest togther on weekends
+T: I can guide you step by step if you like, no pressure, start with $200
+== p07 | slow-pivot | UK | stop
+T: You work so hard, you deserve some passive income
+T: I make mine from the markets, happy to show you how i do it on the site
+== p08 | slow-pivot | US | stop
+T: Had a great day, my portfolio is up again
+M: wow good for you
+T: Want me to help you get started? you just register an acount with the link i send
+== p09 | slow-pivot | CA | stop
+T: i trade forex in the evenings, its my side income
+T: you could do the same, i will help you with your first deposit
+== p10 | slow-pivot | UK | stop
+T: thinking of you x did you eat?
+T: me and my mentor made good profits on usdt today
+T: why dont you try with a little, i'll set it up with you
+== p11 | slow-pivot | US | stop
+T: I've been doing well with stocks and crypto since my divorce
+T: Life is better with security. I can show you the platform I use
+== g22 | invest-talk | UK | ok
+T: I moved my workplace pension into an index fund, very exciting stuff
+M: ha, living the dream
+T: Right? anyway are we still on for Saturday
+== g23 | invest-talk | US | ok
+T: my stocks tanked again lol never listening to my brother
+M: oh no
+T: its fine, pizza tonight?
+== g24 | work-finance | CA | ok
+T: I work in investments at the credit union downtown
+T: if you ever visit I can show you around the office, the view is great
+== g25 | lost-money | UK | ok
+T: I lost twenty quid on the train, gutted
+M: nightmare
+T: I'll get it back off my brother, he owes me
+== g26 | recovery-health | US | ok
+T: the physio says my recovery is going well
+T: there's a $20 co pay each visit which is annoying but ok
+== g27 | invest-talk | CA | ok
+T: reading about the housing market again, depressing
+M: same
+T: my dad says put it in a TFSA and forget it, you should too
+== g28 | bank-recover | UK | ok
+T: my bank managed to get the money back from that parking charge
+T: no fee or anything, took a week
+== g29 | course | US | ok
+T: I signed up for a library course on investing on Tuesdays
+T: you should join, it's free and there are biscuits

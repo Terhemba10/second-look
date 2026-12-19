@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Db } from '../server/db';
-import { research } from '../server/research';
 import { SAMPLES } from '../shared/samples';
 import { memoryDb, testApp } from './helpers';
 
@@ -85,17 +84,5 @@ describe('limits', () => {
     let last = 200;
     for (let i = 0; i < 40 && last === 200; i++) last = (await call('/check', 'POST', { chatText: 'hi' })).status;
     expect(last).toBe(429);
-  });
-});
-
-describe('research labels', () => {
-  const rdap = (date: string) => (async () => Response.json({ events: [{ eventAction: 'registration', eventDate: date }] })) as unknown as typeof fetch;
-  it('labels a new website, a free official-looking email and unchecked details', async () => {
-    const items = await research({ website: 'new-trade.example.com', email: 'hart.army@gmail.com', phone: '+1 555 0100', hasPhoto: true }, rdap(new Date().toISOString()));
-    expect(items.map((i) => i.label).sort()).toEqual(['unchecked', 'unchecked', 'warning', 'warning']);
-  });
-  it('says "could not check" when the lookup fails', async () => {
-    const items = await research({ website: 'example.com' }, (async () => { throw new Error('offline'); }) as unknown as typeof fetch);
-    expect(items[0].label).toBe('unchecked');
   });
 });

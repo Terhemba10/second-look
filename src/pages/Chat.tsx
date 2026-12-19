@@ -111,8 +111,8 @@ export function Chat() {
     setProblem(issue);
     if (fresh.length) {
       // Always read on the device too: it is the safety net when the AI cannot run.
-      const texts = await readPictures(fresh);
-      fresh.forEach((image, i) => (image.read = texts[i]));
+      const read = await readPictures(fresh);
+      fresh.forEach((image, i) => Object.assign(image, { read: read[i].text, low: read[i].low }));
       keep([...next]);
     }
     setReading(false);
@@ -125,6 +125,7 @@ export function Chat() {
       images: next,
       readText: next.map((i) => i.read).filter(Boolean).join('\n'),
       ocrFailed: next.some((i) => i.read === ''),
+      lowRead: next.some((i) => i.low),
       fromPictures: next.length > 0,
     }));
   }

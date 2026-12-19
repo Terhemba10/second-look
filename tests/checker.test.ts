@@ -10,8 +10,8 @@ const EXPECTED: Record<string, { level: string; flags: string[] }> = {
   daniel: { level: 'stop', flags: ['card_frozen', 'cant_access_card', 'travel', 'crypto', 'borrow', 'secrecy', 'urgency', 'story_type', 'fast_love', 'cant_meet', 'moved_app', 'money_request', 'romance_money'] },
   elena: { level: 'stop', flags: ['crypto', 'borrow', 'tickets', 'growing_payments', 'payment_history', 'secrecy', 'story_type', 'fast_love', 'cant_meet'] },
   amara: { level: 'stop', flags: ['school_fees', 'money_mule', 'recovery', 'cant_access_card', 'story_type', 'fast_love', 'cant_meet', 'moved_app'] },
-  friend: { level: 'low', flags: [] },
-  seller: { level: 'low', flags: [] },
+  friend: { level: 'partial', flags: [] }, // money is mentioned, so never "low" on rules alone
+  seller: { level: 'partial', flags: [] },
 };
 
 describe('sample cases', () => {

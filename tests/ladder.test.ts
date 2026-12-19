@@ -45,11 +45,19 @@ describe('rules first', () => {
     expect(analyzer).not.toHaveBeenCalled();
   });
 
-  it('the sample cases keep their levels without the AI', async () => {
+  it('asks the AI before calling a money chat low, and only the two ordinary samples need it', async () => {
     const { check, analyzer } = app();
     const levels = [];
     for (const s of SAMPLES) levels.push((await check({ ...s.input, aiConsent: true })).level);
     expect(levels).toEqual(['stop', 'stop', 'stop', 'low', 'low']);
+    expect(analyzer).toHaveBeenCalledTimes(2);
+  });
+
+  it('never calls a money chat low when the AI did not run', async () => {
+    const { check, analyzer } = app();
+    const levels = [];
+    for (const s of SAMPLES) levels.push((await check({ ...s.input, aiConsent: false })).level);
+    expect(levels).toEqual(['stop', 'stop', 'stop', 'partial', 'partial']);
     expect(analyzer).not.toHaveBeenCalled();
   });
 

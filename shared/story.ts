@@ -14,14 +14,14 @@ const CLAIMS: [string, RegExp, string][] = [
 
 const EVENT: Record<string, string> = {
   gift_cards: 'asks you to buy gift cards', money_request: 'asks you for money', card_frozen: 'says their card or account is frozen',
-  cant_access_card: 'says they cannot reach their own money', crypto: 'turns to crypto or trading', recovery: 'offers to recover lost money',
+  cant_access_card: 'says they cannot reach their own money', crypto: 'turns to crypto or trading', invest_pivot: 'offers to get you investing', recovery: 'offers to recover lost money',
   release_fee: 'asks for a fee to release something', travel: 'asks for money to travel to you', tickets: 'asks you to pay for tickets',
   medical: 'raises a medical bill', school_fees: 'raises school fees', borrow: 'brings up loans or savings', money_mule: 'asks to move money through your account',
   create_account: 'asks you to open an account', share_details: 'asks for your codes or details', overpayment: 'says they paid too much',
   secrecy: 'asks you to keep it quiet', urgency: 'pushes you to hurry', cant_meet: 'says they cannot video call or meet', story_type: 'describes why they are far away',
   fast_love: 'speaks of strong feelings', moved_app: 'wants to move to another app', growing_payments: 'asks for more again',
 };
-const NOTABLE = ['money_request', 'gift_cards', 'travel', 'tickets', 'medical', 'school_fees', 'release_fee', 'money_mule', 'create_account', 'share_details', 'overpayment', 'card_frozen', 'crypto', 'recovery', 'secrecy'];
+const NOTABLE = ['money_request', 'gift_cards', 'travel', 'tickets', 'medical', 'school_fees', 'release_fee', 'money_mule', 'create_account', 'share_details', 'overpayment', 'card_frozen', 'crypto', 'invest_pivot', 'recovery', 'secrecy'];
 const AMOUNT = /(?:£|\$|€)\s?\d(?:[\d,.]*\d)?|\b\d(?:[\d,.]*\d)? ?(?:pounds|dollars|euros|usdt|btc)\b/gi;
 const METHOD = /\b(gift ?cards?|bitcoin|usdt|bank transfer|wire transfer|western union|moneygram|paypal|cash ?app|cash)\b/gi;
 
@@ -75,7 +75,7 @@ export function buildStory(messages: Timed[], flags: FlagHit[], opts: { name?: s
 
   const out = [`This is a chat between you and ${who}${opts.platform && opts.platform !== 'Other' ? ` on ${opts.platform}` : ''}${opts.speakers ? `, ${messages.length} messages long` : ''}.`];
   const claims = CLAIMS.filter(([id]) => claimsIn(messages).includes(id)).map(([, , c]) => c);
-  out.push(`It opens with “${short(opening?.text ?? '')}”${claims.length ? `, and ${name ?? 'they'} ${name ? 'suggests they' : 'suggest they'}: ${list(claims)}` : ''}.`);
+  out.push(`It opens with “${short(opening?.text ?? '')}”${claims.length ? `, and the chat suggests ${who} ${list(claims)}` : ''}.`);
   const did = [...new Set(events.filter((e) => NOTABLE.includes(e.id)).map((e) => EVENT[e.id]))].slice(0, 4);
   const money = amounts(messages).slice(0, 4).join(', ');
   if (did.length) out.push(`In order, ${who} ${list(did)}${money ? ` (amounts mentioned: ${money})` : ''}.`);

@@ -1,5 +1,5 @@
 import { parseChat } from '../shared/chat.js';
-import { applyContext, confidenceFor, FlagBag, judgeable, levelFor, runRules, scanMessages } from '../shared/detect.js';
+import { applyContext, confidenceFor, FlagBag, judgeable, levelFor, mentionsSensitive, runRules, scanMessages } from '../shared/detect.js';
 import { maskSecrets } from '../shared/mask.js';
 import type { Blocked, CheckInput, CheckResult, FlagHit, Message, TranscriptLine } from '../shared/types.js';
 import type { z } from 'zod';
@@ -23,6 +23,7 @@ export function maskInput(input: CheckInput) {
     chatText: m(input.chatText) ?? '',
     about: {
       ...a, name: m(a.name), username: m(a.username), email: m(a.email), website: m(a.website),
+      location: m(a.location), job: m(a.job), howMet: m(a.howMet), askedFor: m(a.askedFor),
       wallet: a.wallet, phone: a.phone, business: m(a.business),
     },
     payments: input.payments?.map((p) => ({ ...p, purpose: m(p.purpose) ?? '', method: m(p.method) ?? '' })),
@@ -38,7 +39,9 @@ export function assess(input: CheckInput) {
   const { clean } = maskInput(input);
   const messages = parseChat(clean.chatText, clean.about.name);
   const flags = runRules(clean, messages).list();
-  const needsAI = picturesFor(clean).length > 0 || (!!clean.askAI && messages.length > 0) ||
+  // A chat the rules would otherwise call low, but that touches money or pressure, is worth asking about.
+  const wouldCap = levelFor(flags) === 'low' && mentionsSensitive(messages);
+  const needsAI = picturesFor(clean).length > 0 || (!!clean.askAI && messages.length > 0) || wouldCap ||
     (messages.length > 0 && judgeable(messages, flags) && confidenceFor(messages, flags) !== 'high');
   return { needsAI };
 }
@@ -133,6 +136,15 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
   if (!judgeable(all, hits)) level = 'unchecked';
   else if (!usedAI && merged !== 'stop' && confidence !== 'high') level = 'partial';
 
+  // Without the AI, the rules alone never call a chat low concern when it touches money or pressure,
+  // or when the device could not read the screenshot well.
+  let partialWhy: string | undefined;
+  if (!usedAI && level !== 'stop') {
+    if (clean.fromPictures && clean.lowRead) partialWhy = 'Your device could not read the screenshot clearly, and the AI did not look at it.';
+    else if (merged === 'low' && mentionsSensitive(all)) partialWhy = 'The chat mentions money, an account or pressure, and only my rules looked at it. I will not call that low concern.';
+    if (partialWhy && level === 'low') level = 'partial';
+  }
+
   if (!messages.length && !input.images?.length && !clean.fromPictures) notes.push('You did not add a conversation, so I only checked your answers.');
   if (!met) notes.push('You have not met in person. Do not send money until you have.');
 
@@ -157,10 +169,10 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
   const sentPictures = images.length > 0 && usedAI;
   const wanted = level === 'partial' || level === 'unchecked';
   return {
-    level, soFar: level === 'partial' ? merged : undefined, confidence, flags, general, story, notes, usedAI,
+    level, soFar: level === 'partial' ? merged : undefined, partialWhy, confidence, flags, general, story, notes, usedAI,
     how: {
       read: sentPictures ? 'gemini' : clean.fromPictures || input.images?.length ? (clean.chatText.trim() ? 'device' : 'failed') : typed.length ? 'typed' : 'none',
-      rules: flags.length + general.length,
+      rules: flags.length,
       ai: usedAI ? 'ran' : reason ? 'unavailable' : fallbackReason ? 'busy' : level === 'unchecked' ? 'too_little' : 'not_needed',
     },
     transcript: transcript.length ? transcript : undefined,

@@ -50,8 +50,8 @@ const within = <T,>(ms: number, work: Promise<T>) =>
   Promise.race([work, new Promise<never>((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
 
 /** One string per picture; '' where it could not be read. Never throws. */
-export async function readPictures(images: Image[]): Promise<string[]> {
-  const out = images.map(() => '');
+export async function readPictures(images: Image[]): Promise<{ text: string; low: boolean }[]> {
+  const out = images.map(() => ({ text: '', low: false }));
   try {
     const { createWorker } = await import('tesseract.js');
     const starting = createWorker('eng', 1, {
@@ -69,7 +69,7 @@ export async function readPictures(images: Image[]): Promise<string[]> {
         const lines = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((para) => para.lines))
           .map((l) => ({ text: l.text.replace(/\s+/g, ' '), ...l.bbox }));
         const labelled = lines.length ? bySide(lines, await widthOf(src)) : null;
-        out[i] = tidyOcr(labelled ?? data.text, data.confidence);
+        out[i] = { text: tidyOcr(labelled ?? data.text, data.confidence), low: data.confidence < 75 };
       }
     } finally {
       await worker.terminate();

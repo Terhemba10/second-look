@@ -45,6 +45,39 @@ const RULES: Rule[] = [
   { id: 'moved_app', unmetOnly: true, res: [/\b((add|message|text|chat with|talk to|find) me on|(let'?s|can we|we should) (move|talk|chat|go) (on|to|over to))\b[^.?!]{0,20}\b(whats ?app|telegram|signal|hangouts|google chat|wickr)\b/i, /\b(whats ?app|telegram|signal)\b[^.?!]{0,30}\b(is better|instead|more private)\b/i] },
 ];
 
+// Two stories that only show across several messages, so they are read over the whole chat.
+const RECOVER = /\b(recov\w*|retr(ie|ei)v\w*|reclaim\w*|claw(ed|ing)? ?(it |them |your \w+ )?back|trac(e|ed|es|ing)|(located|found|secured) (your|the|ur) (lost|stolen|frozen)|(get|getting|got) (back )?(your|the|that|ur|their|there) ([\w$£,]+ ){0,3}?(money|funds|savings|crypto|investment|losses|deposit)( back)?)\b/i;
+const OFFERER = /\b(i|we|our|my (team|contact|guy)|agen(t|cy)|firm|team|service|specialists?|experts?|company|department|unit)\b/i;
+const LOSS = /\b(lost|loss(es)?|scam\w*|fraud\w*|stolen|savings|funds|money|crypto|bitcoin|invest\w*|wallet|broker|platform)\b|[£$€]\s?\d/i;
+const FEE = /\b(fees?|charges?|deposit|up ?front|retainer|payment|pay (us|me|a|the)|cost[s]? (is|of)|tax)\b|[£$€]\s?\d/i;
+const NO_FEE = /\b(no|never|without|free of|don'?t (charge|pay|send))\b[^.?!]{0,20}\b(fee|charge|cost|money|anyone|upfront|up front)/i;
+
+const TALK = /\bmy (investments?|portfolio|trades|trading)\b|\b(i|i'?m|im|i'?ve|ive|we|we'?ve|my (uncle|aunt|auntie|cousin|friend|brother|sister|mentor|family|boss|teacher|dad|mum|mom))\b[^.?!]{0,80}\b(inv[es]{1,3}t\w*|investng|trad(e|es|ing|ed)|tradin|gold|crypto\w*|bitcoin|usdt|forex|stocks?|shares|profits?|returns|passive income|side (income|hustle)|extra income|portfolio|the markets?)\b/i;
+const INVITE = /\b((let me|i (can|could|will|would|wud)|i'?ll|(i'?m )?happy to|we (can|could)|want me to)\b[^.?!]{0,40}\b(show|teach|guide|help|walk|set|open|start|get you)|(you|u) (could|can|should|might) (try|start|join|open|do)|why don'?t you (try|start|join)|(open|set ?up|create|register|make)\b[^.?!]{0,25}\bac+ou?nt)\b/i;
+const MONEYISH = /\b(ac+ou?nt|platform|app|site|link|inv[es]{1,3}t\w*|trad\w*|deposit|small (start|amount|sum|one)|start(ing)? (with )?(small|little)|small to start|little (amount|money|bit)|how (i|we) do it|do the same|same (thing|way)|for you too|too)\b|[£$€]\s?\d/i;
+const SENSIBLE = /\b(pension|isa|401 ?k|rrsp|tfsa|workplace|financial advis[eo]r|library|course at)\b/i;
+
+function scanStories(theirs: Message[], bag: FlagBag) {
+  const offer = theirs.find((m) => RECOVER.test(m.text) && OFFERER.test(m.text) && !NO_FEE.test(m.text));
+  if (offer && theirs.some((m) => LOSS.test(m.text))) {
+    const fee = theirs.find((m) => FEE.test(m.text) && !NO_FEE.test(m.text));
+    if (fee) {
+      bag.add('recovery', 'chat', snippet(offer.text, RECOVER.exec(offer.text)!.index), RECOVER.exec(offer.text)![0]);
+      bag.add('recovery', 'chat', snippet(fee.text, FEE.exec(fee.text)!.index));
+    }
+  }
+  const talk = theirs.findIndex((m) => TALK.test(m.text) && !SENSIBLE.test(m.text));
+  if (talk < 0) return;
+  const invite = theirs.slice(talk).find((m) => INVITE.test(m.text) && MONEYISH.test(m.text) && !SENSIBLE.test(m.text) && !NEGATION.test(m.text.slice(0, INVITE.exec(m.text)!.index)));
+  if (!invite) return;
+  bag.add('invest_pivot', 'chat', snippet(theirs[talk].text, TALK.exec(theirs[talk].text)!.index));
+  bag.add('invest_pivot', 'chat', snippet(invite.text, INVITE.exec(invite.text)!.index), INVITE.exec(invite.text)![0]);
+}
+
+/** Words that mean a chat must never be called low concern on the rules alone. */
+const SENSITIVE = /[£$€]\s?\d|\b(money|cash|funds|pay(ing|ment|ments|s)?|paid|loan|lend|owe[ds]?|inv[es]{1,3}t\w*|trad(e|es|ed|ing)|platform|ac+ou?nts?|fees?|charges?|transfer\w*|wire|bank|crypto\w*|bitcoin|btc|usdt|forex|returns|profits?|savings|recov\w*|gift ?cards?|vouchers?|secret|between us|don'?t tell|urgent\w*|right now|immediately|asap|hurry|(by|need it|needed) today|today only|before (tonight|midnight))\b/i;
+export const mentionsSensitive = (messages: Message[]) => messages.some((m) => SENSITIVE.test(m.text));
+
 const NEGATION = /\b(don'?t|do not|never|no need to|not asking you to|without|you don'?t have to|won'?t ask)\b[^.?!,]{0,20}$/i;
 
 function snippet(text: string, at: number): string {
@@ -109,6 +142,7 @@ export function scanMessages(messages: Message[], met: boolean, bag: FlagBag) {
       }
     }
   }
+  scanStories(messages.filter((m) => m.from !== 'me'), bag);
 }
 
 /** Flags from the user's own answers and payment log, plus combinations of flags. */

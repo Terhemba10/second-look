@@ -6,7 +6,7 @@ import type { FlagHit, Verdict } from './types.js';
 const WHY: [string[], string][] = [
   [['recovery'], 'People who have lost money are often contacted again by someone offering to get it back. The fee they ask for is usually a second loss.'],
   [['money_mule', 'create_account', 'share_details', 'overpayment'], 'Criminals borrow other people’s accounts and details to move stolen money. The person who lent them is often left to answer for it.'],
-  [['crypto'], 'These stories usually start friendly, then turn to “investing together”. The profits on screen go up until you try to take money out.'],
+  [['crypto', 'invest_pivot'], 'These stories usually start friendly, then turn to “investing together”. The profits on screen go up until you try to take money out.'],
   [['gift_cards'], 'Gift cards are asked for because the codes can be spent at once and are very hard to trace or get back.'],
   [['card_frozen', 'cant_access_card', 'travel', 'tickets', 'medical', 'school_fees', 'release_fee', 'romance_money'], 'These stories usually build closeness first, then bring a sudden problem that only your money can fix. After one payment, another problem tends to follow.'],
   [['borrow', 'growing_payments'], 'Requests often start small and grow, until savings or borrowing are being used to keep up.'],
@@ -24,6 +24,7 @@ export function whyCommon(flags: FlagHit[]): string {
 const HERE: Record<string, string> = {
   gift_cards: 'gift card codes are spent within minutes and cannot be got back', money_mule: 'money passing through your account may be stolen, and you could be held responsible',
   create_account: 'an account in your name can be used for crime that leads back to you', share_details: 'with these, someone can get into your money or pretend to be you',
+  invest_pivot: 'an offer to guide your investing from someone you know only online is a common way into a fake platform',
   crypto: 'money sent as crypto or to a trading platform is very hard to recover', card_frozen: 'a frozen card with a promise to repay is a well-known way of getting your money',
   cant_access_card: 'it gives a reason why only your money will do', release_fee: 'real prizes, parcels and payouts do not need you to pay first',
   recovery: 'a fee to get lost money back is usually a second loss', overpayment: 'the first payment can bounce after you have sent the “extra” back',
@@ -58,7 +59,7 @@ export function nextSteps(level: Verdict, flags: FlagHit[], next = '', amount = 
     [found.has('money_mule') || found.has('create_account') || found.has('overpayment'), 'Do not receive, move or return money for them, and do not open accounts for them.'],
     [found.has('share_details'), 'Do not share codes, ID or bank details. If you already have, tell your bank.'],
     [THIRD_PARTY.test(flags.flatMap((f) => f.quotes).join(' ')), 'They want you to pay into someone else’s account. That hides where the money goes, so do not pay it.'],
-    [found.has('crypto'), 'Do not buy or send crypto, and do not add money to their platform.'],
+    [found.has('crypto') || found.has('invest_pivot'), 'Do not open an account or add money anywhere they suggest, and do not buy or send crypto.'],
     [MONEY.some((id) => found.has(id)), `Do not send ${amount ? `the ${amount}` : 'any money'} today.`],
     [found.has('secrecy'), 'They asked you to keep this quiet. Do the opposite and tell someone.'],
     [found.has('urgency'), `They are pushing you to hurry. ${PAUSE}`],

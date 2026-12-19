@@ -11,7 +11,6 @@ import type { Analyzer } from './ai.js';
 import { assess, runCheck } from './check.js';
 import { DbUnavailable, type Db } from './db.js';
 import { reminderText, type Mailer } from './mail.js';
-import { research } from './research.js';
 import type { Blocked, AiStatus, How } from '../shared/types.js';
 
 export interface Deps {
@@ -60,6 +59,7 @@ const PaymentSchema = z.object({
 const About = z.object({
   name: optional(60), username: optional(200), phone: optional(40), email: optional(120),
   website: optional(200), wallet: optional(120), business: optional(120), hasPhoto: z.boolean().optional(),
+  location: optional(120), job: optional(120), howMet: optional(200), askedFor: optional(300),
 });
 const Facts = z.object({
   metInPerson: z.enum(['yes', 'no']).optional(),
@@ -83,6 +83,7 @@ export const CheckSchema = z.object({
   askAI: z.boolean().default(false),
   fromPictures: z.boolean().default(false),
   ocrFailed: z.boolean().default(false),
+  lowRead: z.boolean().default(false),
 });
 
 const HowSchema = z.object({
@@ -349,12 +350,6 @@ export function createApp(deps: Deps) {
     result.ai = await aiStatus(c, user);
     result.how = { ...result.how, left: result.ai.left, limit: result.ai.limit };
     return c.json(result); // nothing about the chat is stored
-  });
-
-  app.post('/research', async (c) => {
-    await limit(c, 'research', 10, (await optionalUser(c))?.id);
-    const { about } = await body(c, z.object({ about: About }));
-    return c.json({ items: await research(about) });
   });
 
   // ---- Daily job: send due reminders and clear out expired records. Safe to call more than once. ----

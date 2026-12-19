@@ -23,6 +23,10 @@ export interface About {
   wallet?: string;
   business?: string;
   hasPhoto?: boolean;
+  location?: string;
+  job?: string;
+  howMet?: string;
+  askedFor?: string;
 }
 
 export interface Facts {
@@ -46,6 +50,7 @@ export interface Image {
   data: string; // base64, no data: prefix
   /** What the device read in this picture. Stays in the browser. */
   read?: string;
+  low?: boolean;
 }
 
 export interface CheckInput {
@@ -68,6 +73,8 @@ export interface CheckInput {
   readText?: string;
   fromPictures?: boolean;
   ocrFailed?: boolean;
+  /** The device read a picture, but not clearly. */
+  lowRead?: boolean;
 }
 
 export interface FlagHit {
@@ -108,6 +115,8 @@ export interface CheckResult {
   level: Verdict;
   /** For a partial check: the best the rules could say. */
   soFar?: Level;
+  /** Why this is not called low concern. */
+  partialWhy?: string;
   confidence: Confidence;
   reason?: Blocked;
   flags: FlagHit[]; // most important first; every one has a quote from the chat
