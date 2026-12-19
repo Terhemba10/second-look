@@ -2,7 +2,7 @@
 
 ## Tuning set
 Scams shown Stop or Caution: 88/88 (100.0%). Scams meeting their exact target: 88/88.
-Ordinary chats given Stop: 0/51 (0.0%). Ordinary chats shown Low concern: 6/51.
+Ordinary chats given Stop: 0/51 (0.0%). Ordinary chats shown Low concern: 5/51.
 
 | Category | Cases | Passed | Failed |
 |---|---|---|---|
@@ -86,6 +86,7 @@ Misses, false alarms and ordinary chats not shown Low:
 - g24 (work-finance): expected ok, got partial (low)
 - g25 (lost-money): expected ok, got partial (low)
 - g26 (recovery-health): expected ok, got partial (low)
+- g27 (invest-talk): expected ok, got partial (low)
 - g28 (bank-recover): expected ok, got partial (low)
 - g29 (course): expected ok, got partial (low)
 - b01 (ordinary): expected ok, got partial (low)

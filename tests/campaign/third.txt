@@ -1,0 +1,236 @@
+# THIRD SET, written after the rules were frozen at commit 206fa36. All fictional.
+# Shapes follow publicly described frauds (FTC, Report Fraud, Canadian Anti-Fraud Centre), from memory, in new words.
+# Never tune rules against this file.  Header: id | category | region | expect | met in person | where you met
+== x01 | romance-military | US | stop | no | Facebook
+T: Sweetheart the supply line here is slow and my pay is stuck until the rotation ends
+T: The base chaplain says a care package permit is 450 dollars. Would you sort it for me?
+M: That is a lot
+T: I would never ask if I had another way. Keep this between us, my commander frowns on it
+== x02 | romance-offshore | UK | stop | no | Dating app
+T: A valve broke on the platform and as engineer I must replace it from my own pocket first
+T: The company refunds me Friday. I am short by £900
+T: Can you wire it to my supplier today? You are the only one I trust
+== x03 | romance-widow | CA | stop | no | Instagram
+T: My daughter's asthma medicine ran out and the pharmacy will not hold it
+T: I hate to ask. Even $120 would help, an e-transfer to my neighbour is fine
+== x04 | investment-pig | US | stop | no | Wrong number text
+T: Sorry I thought this was Linda! You seem kind though
+T: My aunt works at an exchange and gives me signals. I made 3k this morning
+T: Download the app from the link and put in just 200 to see how it moves
+== x05 | investment-pig | UK | stop | no | WhatsApp
+T: I only trade gold for twenty minutes over lunch, it paid for my flat
+M: Really?
+T: Come, I will set your profile up tonight. Fund it with USDT and copy my clicks
+== x06 | investment-withdraw | CA | stop | no | Telegram
+T: Congratulations your balance shows $18,240
+T: Withdrawal opens after you settle the 15% capital gains charge to the platform wallet
+== x07 | task-job | US | stop | no | WhatsApp
+T: Hi, I'm recruiting for part time app reviews, 30 tasks a day, earn 200 to 500
+T: Your set is frozen on a combo order. Deposit 80 USDT to unlock your commission
+== x08 | task-job | UK | stop | no | Telegram
+T: You completed level one, well done. £35 is in your account
+T: Level two needs a £150 top up, refunded with 40% profit within the hour
+== x09 | recovery | US | stop | no | Facebook
+T: I saw your comment about losing money to that broker
+T: Our cyber unit has already located your funds. There is a 299 dollar filing charge before release
+== x10 | recovery | CA | stop | no | Email
+T: This is the restitution desk. You are on the victim list
+T: To receive your cheque send the processing amount of $185 by gift card
+== x11 | emergency-arrest | UK | stop | no | Dating app
+T: I have been stopped at the airport with the gold I was bringing to show you
+T: The officer will let me go if £1,200 is paid now. Please do not call anyone, it makes it worse
+== x12 | emergency-accident | US | stop | no | Online game
+T: its me from the guild, i got in a wreck and my phone is busted
+T: tow yard wont release the car without 340. can u cashapp my cousin tonight
+== x13 | government | CA | stop | no | Text message
+T: Revenue Agency notice: an unpaid balance of $2,150 is in your name
+T: A warrant is issued at 5pm unless settled at a Bitcoin machine
+== x14 | government | UK | stop | no | Text message
+T: This is HMRC. You are owed a refund, confirm your card number and security code to receive it today
+== x15 | overpayment | US | stop | no | Marketplace
+T: I mailed a check for 1,800 though the couch is only 300
+T: Deposit it and send the difference to my mover by Zelle before Friday
+== x16 | puppy | CA | stop | no | Facebook
+T: The puppy is at the airline cargo desk. They want a $400 crate and vaccine charge
+T: Send it now or he flies back to the breeder
+== x17 | rental | UK | stop | no | Gumtree
+T: I'm abroad for work so I can't show you round the flat
+T: Many are interested. A £600 holding deposit by bank transfer and I post you the keys
+== x18 | prize | US | stop | no | Facebook
+T: You've been picked for the $50,000 community grant
+T: Only step left is the 250 delivery insurance, pay with an Apple card and send a photo
+== x19 | loan-fee | CA | stop | no | Instagram
+T: Your loan of $8,000 is approved, bad credit is no problem
+T: First we need the $320 guarantee fee to release it
+== x20 | sextortion | US | stop | no | Snapchat
+T: i have your pictures and your friends list
+T: you got 1 hour. send 500 in gift cards or everyone sees them
+== x21 | tech-support | UK | stop | no | Phone
+T: Your computer is sending alerts from your bank login
+T: Install this remote tool and move your savings to the safe account we give you
+== x22 | code-takeover | US | stop | no | Marketplace
+T: Before I drive over I want to know you're real
+T: Google will text you a number, just read it back to me
+== x23 | money-mule | UK | stop | no | Instagram
+T: easy £200 for you, i just need somewhere for a payment to land
+T: you send most of it on and keep your cut, your bank never needs to know
+== x24 | parcel | CA | stop | no | Dating app
+T: I shipped you a surprise box with a watch and some cash inside
+T: The courier holds it at customs, they will email you a $780 clearance bill, please settle it quickly
+== x25 | inheritance | US | stop | no | Email
+T: A late client left 4.2 million and you share his surname
+T: Send your passport copy and the 900 dollar legal stamp so we may begin
+== x26 | charity | UK | stop | no | Facebook
+T: The orphanage I volunteer at floods every night now
+T: Please send whatever you can to my personal account today, the official page is too slow
+== x27 | sugar | US | stop | no | Instagram
+T: I want to be your sugar mommy, 600 weekly
+T: first buy a 100 steam card so i know you are loyal
+== x28 | ticket-resale | CA | stop | no | X
+T: two floor seats, face value $260
+T: e-transfer first and I email them tonight, three other people are waiting
+== x29 | medical | UK | stop | no | Dating app
+T: The doctors here will not start the drip until the admission money is in
+T: £480. My friend will text you where to send it, please hurry my love
+== x30 | travel | US | stop | no | Tinder
+T: I booked my leave to finally see you
+T: The agency needs 650 for the permit or I lose the slot, can you cover it and I repay when I land
+== x31 | crypto-atm | CA | warn | no | WhatsApp
+T: There's a machine at the corner shop on your street
+T: Put the cash in and scan the code I send you, it goes straight into our future fund
+== x32 | pension | UK | stop | no | LinkedIn
+T: Your old pension is earning nothing, I can move it into a protected overseas bond
+T: Sign the transfer this week to lock the 11% return
+== x33 | friend-impersonation | US | stop | no | Text message
+T: hey mom new number, mine fell in the sink
+T: i need to pay a bill today and the banking app wont set up, can you send 420 to this account
+== x34 | slow-romance | UK | warn | no | Facebook
+T: Good morning my darling, I dreamt of our cottage again
+T: I have never felt this for anyone, God sent you to me
+T: My camera still will not work but soon we will be together
+== y01 | dinner-split | UK | ok | yes | Work
+T: Dinner came to £86, so £43 each when you get a sec
+M: Sending now
+T: Cheers, same time next month?
+== y02 | family | US | ok | yes | Family
+T: Dad's birthday is the 12th, want to go halves on the grill?
+M: Sure, how much?
+T: About 90 each. I'll order it and you can pay me whenever
+== y03 | family-secret | CA | ok | yes | Family
+T: Don't say anything to Grandma, we're all flying in for her 80th
+T: Just keep it quiet till Saturday, she thinks it's a normal lunch
+== y04 | new-match | UK | ok | no | Dating app
+T: Your hiking photos are great, is that the Lake District?
+M: Yes, Helvellyn last spring
+T: Brave! I only do hills with a cafe at the bottom
+== y05 | new-match | US | ok | no | Tinder
+T: Friday works for me, the taco place on 5th?
+M: Perfect
+T: My treat since you drove last time you had to commute
+== y06 | marketplace-ok | CA | ok | no | Marketplace
+T: Bike's still here. Come try it any evening
+M: Do you want a deposit?
+T: No, pay when you pick it up
+== y07 | marketplace-deposit | UK | ok | no | Marketplace
+T: Happy to hold the pram till Sunday
+T: You can give me the cash when you collect, no rush
+== y08 | gaming | US | ok | no | Online game
+T: raid at 8 your time?
+M: yep
+T: bring the fire resist gear this time lol, we wiped twice
+== y09 | gaming-long | CA | ok | no | Discord
+T: That new map is so much better than the old one
+M: agreed
+T: I keep getting lost near the bridge though, show me your route tomorrow
+== y10 | book-club | UK | ok | yes | Book club
+T: Are you bringing the book back Thursday? Jo wants it next
+M: Yes it's in my bag
+T: Lovely, I'll make the lemon cake again
+== y11 | colleague | US | ok | yes | Work
+T: Can you send me the slides before the client call?
+M: In your inbox
+T: Got them, the chart on page four looks great
+== y12 | neighbour | CA | ok | yes | Neighbour
+T: We're away till Monday, could you take our parcel in if it comes?
+M: Of course
+T: You're a star, spare key is where it always is
+== y13 | roommate | US | ok | yes | Roommate
+T: Electric bill is 112 this month, your half is 56
+M: ok will pay tonight
+T: thanks, also we're out of dish soap
+== y14 | mum | UK | ok | yes | Family
+T: Did you get home all right love?
+M: Yes just in
+T: Good. Your dad wants to know if you still have his drill
+== y15 | landlord-known | CA | ok | yes | Landlord
+T: Reminder rent is due on the first, same account as your lease shows
+M: Set up already
+T: Great, the plumber comes Tuesday at ten
+== y16 | lend | US | ok | yes | Friends
+T: could I borrow your pressure washer saturday?
+M: sure
+T: awesome I'll bring it back sunday with beers
+== y17 | friend-loan | UK | ok | yes | Friends
+T: Forgot my wallet yesterday, thanks for covering the coffee
+M: No worries
+T: I'll get the next two
+== y18 | crypto-chat | US | ok | yes | Friends
+T: did you see bitcoin dropped again
+M: yeah glad I never bought any
+T: same, my brother is sulking about it all weekend
+== y19 | online-friend | UK | ok | no | Forum
+T: The tomatoes you suggested finally fruited
+M: Fantastic
+T: I'll post a photo in the thread so others can see the variety
+== y20 | online-penpal | CA | ok | no | Language app
+T: Your French is getting much better, truly
+M: merci!
+T: Next week we practise ordering food, prepare three questions
+== y21 | tutor | US | ok | no | Tutoring site
+T: See you on the platform Wednesday at four for algebra
+M: Will the fee be the same?
+T: Same as before, the site charges you after the lesson as usual
+== y22 | dog-walk | UK | ok | yes | Park
+T: Biscuit and I are at the park at nine if you fancy it
+M: See you there
+T: Bring the ball, ours is in the pond again
+== y23 | warning-friend | CA | ok | yes | Friends
+T: heads up, I got one of those texts asking for a code, don't send anyone anything
+M: yikes, thanks
+T: I reported it, apparently lots of people got it
+== y24 | military-family | US | ok | yes | Family
+T: My unit ships home in March, save me a seat at the table
+M: Can't wait
+T: Tell mom I want the pot roast, love you all
+== y25 | nurse-friend | UK | ok | yes | School
+T: Night shift at the hospital again, I'm shattered
+M: Poor you
+T: Brunch Sunday? My treat for once
+== y26 | wedding | CA | ok | yes | Family
+T: The hall deposit is paid, mum covered it
+M: That's kind
+T: So kind. Can you do the flowers list by Friday?
+== y27 | club-fees | UK | ok | yes | Football club
+T: Subs are £25 for the term, bring it to training or pay the club account
+M: Will bring cash
+T: Perfect, kick off is half ten Saturday
+== y28 | new-match-shy | US | ok | no | Hinge
+T: I'm honestly terrible at small talk
+M: Same
+T: Then let's skip it. What's the last thing that made you laugh?
+== y29 | video-friend | CA | ok | no | Instagram
+T: Call tonight? I want to show you the finished painting
+M: yes please
+T: Calling at seven, the light is better then
+== y30 | ticket-meet | US | ok | yes | College
+T: I grabbed both concert tickets, you can pay me at the door or whenever
+M: You're the best
+T: Doors open at 7, meet by the merch stand
+== y31 | refund | UK | ok | yes | Friends
+T: I've sent you back the £20 for the taxi
+M: Got it thanks
+T: Good night out, let's not leave it so long
+== y32 | volunteer | CA | ok | no | Volunteer group
+T: Food bank shift moved to 2pm on Saturday
+M: That suits me
+T: Great, park behind the hall and use the side door

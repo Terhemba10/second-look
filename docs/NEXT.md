@@ -1,26 +1,32 @@
-# Next task: what is done and what is open
+# Where things stand
 
-Branch `next-fixes`, preview only. The live site is unchanged (commit 52a09a3).
+**Live** (<https://secondlookapp.vercel.app>): commit 20ae5cb, the same as `main` apart from report files.
+**Preview** (<https://secondlookapp-next.vercel.app>, Vercel sign-in needed): branch `met-online`, waiting for approval.
 
-## Done
+## Done on `met-online`
 
-- **a.** A chat that mentions money, an account, a fee, pressure and so on is never "Low concern" when only the rules looked: it is a Partial check with the reason. The same for a screenshot the device read badly.
-- **b.** "Ask the AI for a second look (X of 3 left)" with consent in place; where it cannot be offered, the reason is shown.
-- **c.** "What you told me about them": the details, things worth asking about, what cannot be checked, and links the user opens. The server-side website lookup was removed, so their details are sent to no outside service.
-- **d.** Quotes first. Answers are listed under "From the answers you gave", and a rating that rests on them says so.
-- **e.** Recovery-fee and slow investment rules, with fictional chats in the tuning set. See the limit below.
-- **g.** Version and commit on every screen.
-- **i.** The broken summary sentence, with a grammar test.
-- **j.** The input bar no longer covers the end of a page or anything tabbed to.
-- **f.** Retries, a fallback model, one JSON repair and a recorded reason for every failed try. 30 of 30 real checks answered.
-- **h.** One preview address: <https://secondlookapp-next.vercel.app> (re-pointed after each preview deploy).
+1. **One rule for "met online and asked for something".** When the answers or the chat show an online meeting and no meeting in person, any request for money or a way to it is at least Caution, with their words quoted. It is Stop with secrecy, hurry, an app or site, or an unusual way to pay. The older named-scam rules stay: removing five of them lost Stop results on 23 chats.
+2. **False alarms.** Secrecy and hurry count only around money, an online relationship or being cut off. A surprise party, a relative home from deployment, a family sign-off and paying on collection no longer warn. "Met in person" with nothing asked can now be Low concern.
+3. **Safety cap.** Not met and too short or unclear stays a Partial check. Cash apps, "3k" and reading something back now also block Low concern.
+4. **Screenshots.** A second, grey reading fixes pictures that came back empty (Telegram, some dark ones). When a picture still cannot be read: a plain message with "Try another screenshot" and "Paste the chat text".
+
+## Numbers (rules only)
+
+| Set | Scams Stop or Caution | Ordinary at Stop | Independent? |
+|---|---|---|---|
+| Tuning | 88/88 | 0/51 | no, rules were written on it |
+| First hold-out | 18/18 | 0/9 | no, read before |
+| Second set (old "fresh") | 9/22 | 0/22 | no longer: w16 and w19 were re-checked by name |
+| **Third set, answers filled in** | **21/34 (61.8%)** | 0/32, Caution 0/32 | written after the rules froze, by the same author |
+| Drawn screenshots | 62/62 | 0/31 | no |
+
+Third-set details: `tests/campaign/last-third.md`. Its ordinary chats ask for little, so its false-alarm figure is kinder than real life.
 
 ## Open
 
-- **The rules alone do not generalise (e).** On 22 unseen fictional scams they flagged 9 (40.9%), far under the 95% target. An earlier unseen set scored 14 of 24 (58.3%) and was then used for tuning. No unseen scam in the final set was shown Low concern. With the AI, all 22 were flagged.
-  - This matters most in the UK, the EU and Switzerland, where the AI is not offered.
-  - More keyword rules will not close the gap. Options: a small classifier that runs in the browser, or a paid AI plan that may be offered in those countries (not free, so not done).
-- **The cause of the earlier AI non-answers is not proven (f).** It could not be reproduced, and the old code recorded no reason. New failures are logged as `ai-attempt` lines, which Vercel Hobby keeps only briefly.
-- **Ordinary chats are rarely "Low concern" without the AI.** Money words cap them at Partial check, as intended, and very short chats are too little to judge.
-- **The unseen sets were written by the same author as the rules**, so they are not independent evidence.
-- **Not tested with a real screenshot:** `test-fixtures-private/` was empty.
+- **The 95% target is missed.** The general rule added no catches on the tuning set, and unseen scams still slip through when the wording asks in a way it does not recognise.
+- **Classifier option, not shipped** (`tests/campaign/last-classifier.md`): rules or classifier flags 28/34 (82.4%) of the third set with 0/32 ordinary, 6 KB gzipped. Still under 95%, and trained on 210 chats by one author. Needs approval, and real chats, before shipping.
+- A bigger option is an in-browser sentence model (tens of MB). It needs a download approved first and has not been measured.
+- The cause of the older AI non-answers is still not proven.
+- Not tested with a real screenshot: `test-fixtures-private/` was empty.
+- Classifier and screenshot timings come from a throttled desktop browser, not a real phone.

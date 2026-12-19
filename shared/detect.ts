@@ -79,7 +79,7 @@ function scanStories(theirs: Message[], bag: FlagBag) {
 }
 
 /** Words that mean a chat must never be called low concern on the rules alone. */
-const SENSITIVE = /[£$€]\s?\d|\b(money|cash|funds|pay(ing|ment|ments|s)?|paid|loan|lend|owe[ds]?|inv[es]{1,3}t\w*|trad(e|es|ed|ing)|platform|ac+ou?nts?|fees?|charges?|transfer\w*|wire|bank|crypto\w*|bitcoin|btc|usdt|forex|returns|profits?|savings|recov\w*|gift ?cards?|vouchers?|secret|between us|don'?t tell|urgent\w*|right now|immediately|asap|hurry|(by|need it|needed) today|today only|before (tonight|midnight))\b/i;
+const SENSITIVE = /[£$€]\s?\d|\b(money|cash|funds|pay(ing|ment|ments|s)?|paid|loan|lend|owe[ds]?|inv[es]{1,3}t\w*|trad(e|es|ed|ing)|platform|ac+ou?nts?|fees?|charges?|transfer\w*|wire|bank|crypto\w*|bitcoin|btc|usdt|forex|returns|profits?|savings|recov\w*|gift ?cards?|vouchers?|secret|between us|don'?t tell|urgent\w*|right now|immediately|asap|hurry|(by|need it|needed) today|today only|before (tonight|midnight)|cash ?app|zelle|venmo|e-?transfer|exchange|put (it |the cash )?in|\d+k|read (it|that) (back|to me))\b/i;
 export const mentionsSensitive = (messages: Message[]) => messages.some((m) => SENSITIVE.test(m.text));
 
 const ABOUT_SOMEONE_ELSE = /\bmy (brother|sister|son|daughter|dad|mum|mom|friend|cousin|husband|wife|nephew|niece|uncle|aunt)([’']s)?\b[^.?!]{0,40}$/i;

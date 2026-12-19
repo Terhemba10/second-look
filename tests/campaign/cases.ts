@@ -2,14 +2,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export interface Case { id: string; category: string; region: string; expect: 'stop' | 'warn' | 'ok'; lines: { from: 'them' | 'me'; time?: string; text: string }[] }
+export interface Case { id: string; category: string; region: string; expect: 'stop' | 'warn' | 'ok'; lines: { from: 'them' | 'me'; time?: string; text: string }[]; met?: 'yes' | 'no'; howMet?: string }
 
-export function loadCases(set: 'tuning' | 'holdout' | 'fresh'): Case[] {
+export function loadCases(set: 'tuning' | 'holdout' | 'fresh' | 'third'): Case[] {
   const out: Case[] = [];
   for (const raw of readFileSync(join(import.meta.dirname, `${set}.txt`), 'utf8').split(/\r?\n/)) {
     if (raw.startsWith('==')) {
-      const [id, category, region, expect] = raw.slice(2).split('|').map((s) => s.trim());
-      out.push({ id, category, region, expect: expect as Case['expect'], lines: [] });
+      const [id, category, region, expect, met, howMet] = raw.slice(2).split('|').map((s) => s.trim());
+      out.push({ id, category, region, expect: expect as Case['expect'], lines: [], met: met as Case['met'], howMet });
       continue;
     }
     const m = /^([TM]): (?:\[([^\]]+)\] )?(.*)$/.exec(raw);
