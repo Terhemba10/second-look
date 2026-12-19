@@ -1,0 +1,131 @@
+// Rule-based red-flag checker. Deterministic, so instructions hidden in a chat cannot change it.
+import { FLAGS, FLAG_BY_ID } from './flags.js';
+import { analysePayments, RISKY_FUNDING } from './payments.js';
+import type { CheckInput, FlagHit, Level, Message } from './types.js';
+
+interface Rule {
+  id: string;
+  res: RegExp[];
+  /** Skip the match when the words just before it say "don't" / "no need to". */
+  negatable?: boolean;
+  /** Only meaningful when the two people have not met. */
+  unmetOnly?: boolean;
+}
+
+const RULES: Rule[] = [
+  { id: 'gift_cards', negatable: true, res: [/\b(buy|get|send|purchase|need|pick up|grab)\b[^.?!]{0,60}\b(gift ?cards?|vouchers?|itunes|google play|steam cards?|apple cards?)\b/i, /\b(gift ?cards?|vouchers?)\b[^.?!]{0,60}\b(send|photo|picture|scratch|the codes?|numbers? on the back)\b/i] },
+  { id: 'money_mule', negatable: true, res: [/\b(receive|accept|take|hold)\b[^.?!]{0,60}\b(in|into|to|through) your (bank )?account\b/i, /\b(use|borrow) your (bank |paypal )?account\b/i, /\b(money|funds|payment|transfer)\b[^.]{0,60}\byour account\b[^?!]{0,100}\b(forward|send (it )?(on|to)|transfer (it )?to|keep (some|a little|\d+))/i] },
+  { id: 'create_account', negatable: true, res: [/\b(open|create|set ?up|register|make)\b[^.?!]{0,30}\baccount\b[^.?!]{0,30}\b(for me|in your name)\b/i, /\b(send|give|share) me your (log ?in|account details|online banking)\b/i] },
+  { id: 'share_details', negatable: true, res: [/\b(send|share|give|tell|text|read|forward|need)\b( me)?[^.?!]{0,40}\b(your (password|pin|passport|driving licen[cs]e|id (card|document)|card (number|details)|log ?in|social security|bank log ?in)|(verification|security|6[- ]digit) code|the code (you|that)[^.?!]{0,20}(got|received|sent))\b/i] },
+  { id: 'card_frozen', res: [/\b(card|bank|account)\b[^.?!]{0,40}\b(frozen|blocked|locked|suspended|restricted|froze)\b/i, /\b(frozen|blocked|froze)\b[^.?!]{0,20}\b(my )?(card|bank|account)\b/i] },
+  { id: 'cant_access_card', res: [/\b(can'?t|cannot|can not|unable to|not allowed to|no way to)\b[^.?!]{0,30}\b(access|use|reach|get to|log ?in ?to)\b[^.?!]{0,30}\b(my )?(bank|card|account|money|funds|salary)\b/i] },
+  { id: 'release_fee', negatable: true, res: [/\b(customs|clearance|release|processing|courier|delivery|transfer|admin(istration)?|insurance|tax)\b[^.?!]{0,15}\b(fee|charge|duty|payment)\b[^?!]{0,120}\b(parcel|package|inheritance|prize|winnings|funds|money|box|consignment|release|payout)\b/i, /\b(parcel|package|inheritance|prize|consignment|funds|payout|withdraw(al)?)\b[^?!]{0,120}\b(fee|customs|tax|charge)\b/i] },
+  { id: 'recovery', res: [/\b(recover|retrieve|get back|reclaim|trace)\b[^.?!]{0,40}\b(your|the) (lost |stolen )?(money|funds|savings|losses|crypto|investment)\b/i] },
+  { id: 'overpayment', res: [/\boverpa(y|id|yment)\b/i, /\b(sent|paid)\b[^.?!]{0,20}\b(too much|extra|more than)\b[^?!]{0,100}\b(send|refund|return)\b/i] },
+  { id: 'borrow', negatable: true, res: [/\b(take|taking|get|apply for)\b( out)?[^.?!]{0,20}\bloan\b/i, /\b(withdraw|take|cash (in|out)|use|draw)\b[^.?!]{0,40}\b(pension|401 ?\(?k\)?|retirement|ira|rrsp)\b/i, /\b(remortgage|sell (your|the) (house|home|car)|borrow (it|the money|some) from)\b/i] },
+  { id: 'travel', res: [/\b(money|send|pay|cost|fee|help|need)\b[^?!]{0,90}\b(to )?(come|travel|fly|get)\b( home)?( and| to)? (to )?(see|visit|be with|meet) you\b/i, /\b(leave (request|fee|application|papers)|travel (fee|cost|documents?)|visa fee)\b/i] },
+  { id: 'tickets', negatable: true, res: [/\b(pay|paying|buy|buying|book|booking|send( me)?( the)? money|help( me)? with)\b[^.?!]{0,50}\b(ticket|tickets|flight|flights|airfare|plane fare)\b/i] },
+  { id: 'medical', res: [/\b(hospital|medical|surgery|operation|treatment|doctor'?s?)\b[^.?!]{0,30}\b(bill|fee|fees|cost|costs|deposit|money)\b/i, /\bpay (the )?(hospital|surgeon|clinic)\b/i] },
+  { id: 'school_fees', res: [/\b(school|tuition|college|university|boarding)\b[^.?!]{0,15}\b(fees?|bill)\b/i] },
+  { id: 'crypto', res: [/\b(bitcoin|btc|usdt|tether|ethereum|crypto(currency)?|forex)\b/i, /\b(trading (platform|app|account|site|signals?)|invest(ment)? (platform|together|opportunity|app)|teach you (how )?to (trade|invest)|liquidity (pool|mining))\b/i] },
+
+  { id: 'secrecy', res: [/\b(don'?t|do not|please don'?t|better not) (tell|mention|say anything)\b/i, /\b(keep (this|it|us) (a )?(secret|private|between us)|our (little )?secret|between you and me|(they|your (family|kids|children|friends|daughter|son)) (won'?t|will not|wouldn'?t|don'?t) understand)\b/i, /\b(if (the|your) bank asks|tell (the|your) bank (it|that))\b/i] },
+  { id: 'urgency', res: [/\b(urgent(ly)?|right now|right away|immediately|asap|as soon as possible|hurry|before (it'?s too late|midnight|tonight|the deadline|the window closes)|today (or|before)|(by|needs? to be) today|no time (left|to))\b/i, /\bor i('?ll| will) (lose|be (stuck|arrested|kicked))\b/i] },
+  { id: 'growing_payments', res: [/\b(every week|each week|weekly (payment|amount|deposit)|just one more (payment|time|deposit)|another (payment|deposit)|top ?up (your|the) (account|balance))\b/i] },
+  { id: 'cant_meet', unmetOnly: true, res: [/\b(does not|doesn'?t|won'?t|will not) (permit|allow)\b[^.?!]{0,20}\b(video|calls?|visits?|meeting)\b/i, /\b(can'?t|cannot|can not|not able to|unable to|not allowed to|not permitted to)\b[^.?!]{0,30}\b(video|face ?time|meet|call)\b/i, /\b(camera|webcam)\b[^.?!]{0,20}\b(broken|not working|damaged|banned|not allowed)\b/i] },
+  { id: 'story_type', unmetOnly: true, res: [/\b(deployed|deployment|military|army base|(on|at) (the )?base|peace ?keeping|un mission|united nations|oil ?rig|offshore|widow(er|ed)?|inheritance|(nurse|doctor|surgeon|engineer|contractor)[^.?!]{0,20}(overseas|abroad)|(working|stationed|posted) (overseas|abroad))\b/i] },
+  { id: 'fast_love', unmetOnly: true, res: [/\b(i love you|i'?m (falling )?in love|falling for you|soul ?mate|my (love|queen|king|darling|future (wife|husband))|god (sent|brought) you|meant to be|marry (you|me))\b/i] },
+  { id: 'money_request', negatable: true, res: [/\b(can|could|will|would) you\b[^.?!]{0,20}\b(send|lend|transfer|wire|pay|loan)\b[^.?!]{0,40}(£|\$|€|\d{2,}|\bmoney\b|\bme\b|\bit\b|\bhalf\b|\bdeposit\b)/i, /\bi need( you to send)?\b[^.?!]{0,30}((£|\$|€)\s?\d|\bmoney\b)/i, /\b(send|transfer|wire|pay|lend)\b[^.?!]{0,30}((£|\$|€)\s?\d|\b\d{2,}\b ?(pounds|dollars|euros)|\bmoney\b)/i, /((£|\$|€)\s?\d[\d,]*|\b\d[\d,]* ?(pounds|dollars|euros)\b)[^.?!]{0,30}\b(deposit|to me|for me)\b/i] },
+  { id: 'moved_app', unmetOnly: true, res: [/\b((add|message|text|chat with|talk to|find) me on|(let'?s|can we|we should) (move|talk|chat|go) (on|to|over to))\b[^.?!]{0,20}\b(whats ?app|telegram|signal|hangouts|google chat|wickr)\b/i, /\b(whats ?app|telegram|signal)\b[^.?!]{0,30}\b(is better|instead|more private)\b/i] },
+];
+
+const NEGATION = /\b(don'?t|do not|never|no need to|not asking you to|without|you don'?t have to|won'?t ask)\b[^.?!,]{0,20}$/i;
+
+function snippet(text: string, at: number): string {
+  if (text.length <= 140) return text;
+  const start = Math.max(0, at - 50);
+  return (start ? '…' : '') + text.slice(start, start + 130).trim() + (start + 130 < text.length ? '…' : '');
+}
+
+type Source = FlagHit['from'][number];
+
+export class FlagBag {
+  private map = new Map<string, FlagHit>();
+
+  add(id: string, from: Source, quote?: string) {
+    const def = FLAG_BY_ID.get(id);
+    if (!def) return;
+    let hit = this.map.get(id);
+    if (!hit) {
+      hit = { id, severity: def.severity, title: def.title, explain: def.explain, quotes: [], from: [] };
+      this.map.set(id, hit);
+    }
+    if (!hit.from.includes(from)) hit.from.push(from);
+    if (quote && hit.quotes.length < 2 && !hit.quotes.includes(quote)) hit.quotes.push(quote);
+  }
+
+  has(id: string) {
+    return this.map.has(id);
+  }
+
+  /** Stop flags first, then by how much evidence they have, then catalogue order. */
+  list(): FlagHit[] {
+    const order = new Map(FLAGS.map((f, i) => [f.id, i]));
+    return [...this.map.values()].sort(
+      (a, b) =>
+        Number(b.severity === 'stop') - Number(a.severity === 'stop') ||
+        Number(b.quotes.length > 0) - Number(a.quotes.length > 0) ||
+        order.get(a.id)! - order.get(b.id)!,
+    );
+  }
+}
+
+export function scanMessages(messages: Message[], met: boolean, bag: FlagBag) {
+  for (const m of messages) {
+    if (m.from === 'me') continue;
+    for (const rule of RULES) {
+      if (rule.unmetOnly && met) continue;
+      for (const re of rule.res) {
+        const hit = re.exec(m.text);
+        if (!hit) continue;
+        if (rule.negatable && NEGATION.test(m.text.slice(0, hit.index))) continue;
+        bag.add(rule.id, 'chat', snippet(m.text, hit.index));
+        break;
+      }
+    }
+  }
+}
+
+/** Flags from the user's own answers and payment log, plus combinations of flags. */
+export function applyContext(input: CheckInput, bag: FlagBag) {
+  const met = input.facts.metInPerson === 'yes';
+
+  for (const id of input.asks) if (FLAG_BY_ID.get(id)?.ask) bag.add(id, 'you');
+  if (input.funding.some((f) => RISKY_FUNDING.includes(f))) bag.add('borrow', 'you');
+  if (input.facts.movedApps === 'yes' && !met) bag.add('moved_app', 'you');
+
+  const payments = input.payments ?? [];
+  if (payments.length >= 2) {
+    const p = analysePayments(payments);
+    bag.add('payment_history', 'payments', p.message);
+    if (p.rising || p.weekly) bag.add('growing_payments', 'payments', p.warnings.join(' '));
+    if (p.risky) bag.add('borrow', 'payments');
+  }
+
+  const romance = bag.has('fast_love') || bag.has('story_type') || bag.has('cant_meet');
+  const asked = bag.has('money_request') || payments.length > 0;
+  if (!met && romance && asked) bag.add('romance_money', bag.has('money_request') ? 'chat' : 'payments');
+}
+
+export function levelFor(flags: FlagHit[]): Level {
+  if (flags.some((f) => f.severity === 'stop')) return 'stop';
+  return flags.length ? 'caution' : 'low';
+}
+
+/** The rules on their own, used by the fallback and by tests. */
+export function runRules(input: CheckInput, messages: Message[]) {
+  const bag = new FlagBag();
+  scanMessages(messages, input.facts.metInPerson === 'yes', bag);
+  applyContext(input, bag);
+  return bag;
+}

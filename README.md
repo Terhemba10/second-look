@@ -1,0 +1,147 @@
+# <img src="public/logo-icon.svg" width="40" height="40" alt=""> Second Look
+
+**A calm second opinion before you send money to someone you met online.**
+
+Second Look is a web app for adults who are being asked for money by someone they met online, and for the family member or friend who helps them. You paste the chat, answer a few plain questions, and get a warm, honest verdict with reasons, then help to pause, talk to someone, and talk to your bank.
+
+It is advice only. It cannot see or block payments, and it cannot prove who anyone is. It is built to **interrupt** a scam, not to guarantee it stops.
+
+- **Live link:** _to be added after deployment_
+- **Try it with no sign-up and no key:** press a sample case on the home page (or add `/?sample=daniel`, `elena`, `amara`, `friend` or `seller` to the address)
+
+![Home screen](docs/screenshots/home.png)
+![A Stop result](docs/screenshots/result-stop.png)
+
+## The problem
+
+| Figure | Source |
+|---|---|
+| US, 2025: $929 million in reported confidence/romance losses, out of $20.877 billion total reported cybercrime losses | [FBI IC3 2025 Annual Report](https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf) |
+| UK, 2024/25: romance fraud losses over £106 million, reports up 9% | [FCA review of romance fraud](https://www.fca.org.uk/publications/multi-firm-reviews/combating-romance-fraud-prevention-detection-and-supporting-victims) |
+| UK, 2025: over £102 million lost to romance fraud | [City of London Police](https://www.cityoflondon.police.uk/news/city-of-london/news/2026/may/romance-fraud-costs-uk-victims-102-million-in-a-year-as-reports-surge-by-nearly-a-third/) |
+| UK, 2025: 9.7 payments per romance scam case on average, the highest of any scam type | [UK Finance Fraud Report 2026](https://www.ukfinance.org.uk/system/files/2026-06/UK+Finance+Fraud+Report+2026.pdf) |
+| One victim made 403 payments in a year, losing over £72,000 | [FCA review](https://www.fca.org.uk/publications/multi-firm-reviews/combating-romance-fraud-prevention-detection-and-supporting-victims) |
+| Canada, 2025: over $704 million reported lost to fraud, over $63 million of it to relationship scams | [Canadian Anti-Fraud Centre](https://antifraudcentre-centreantifraude.ca/features-vedette/2026/02/top-fraud-2025-fraudes-plus-courantes-eng.htm) |
+| Only an estimated 5 to 10% of frauds are reported in Canada | [Competition Bureau Canada](https://www.canada.ca/en/competition-bureau/news/2026/03/fraud-prevention-month-to-bring-hidden-crime-into-the-spotlight.html) |
+
+Reported figures understate reality because most victims never report. How each figure was checked is in [docs/SOURCES.md](docs/SOURCES.md).
+
+## What it does
+
+- **Check someone:** one question per screen. Paste messages or add screenshots, add the details you have, tick what they are asking for.
+- **Red-flag check:** 26 warning signs, with the matching messages quoted and highlighted.
+- **Result:** Low concern, Caution or Stop. Never "Safe". A Stop screen has exactly three next steps.
+- **Scam-signal research:** website age, email type, and links to search for scam reports yourself. Every item says *Found a warning sign*, *Found nothing* or *Could not check*.
+- **Payment memory:** log payments and see the pattern ("This is your 4th payment to this person").
+- **Trusted people:** a read-only link (expires in 14 days), a PDF, or an email. Only when you choose.
+- **Pause and bank helper:** a reminder by email (in a day or two) or calendar, real-world tests, and honest answers for the bank's questions.
+- **After-loss mode:** calm steps, a recovery-scam warning, reporting links for the UK, US and Canada, and a PDF case report.
+
+## How it works
+
+1. Secrets (card numbers, codes, passwords, account numbers) are masked in the browser and again on the server.
+2. A **rule-based checker** reads the other person's messages. It is deterministic and always runs.
+3. The **AI step is optional**: it runs only if a Gemini key is set, the user ticks the consent box, and they still have checks left today. Names, emails and phone numbers found in text are removed before it is sent.
+4. The AI can only **add** flags from a fixed list, with a quote that really is in the chat. It cannot remove a flag, lower the level, or put its own words on screen.
+5. If the AI is off, fails or is used up, the rules give the result and the screen says so.
+
+More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Tech stack
+
+React, TypeScript and Vite · Hono on Node · Postgres (Neon) · Gemini API · Gmail SMTP · jsPDF · Vitest and axe-core. No Docker, no local models.
+
+## Run it
+
+Needs Node 22 or newer.
+
+```powershell
+npm install
+```
+
+```powershell
+npm run dev
+```
+
+Open http://localhost:5173. No `.env` file is needed to try the checker. Saving and sign-in need `DATABASE_URL` and `SESSION_SECRET`; email needs the Gmail variables; the AI step needs `GEMINI_API_KEY`. Nothing is stored in local files.
+
+```powershell
+npm test
+```
+
+```powershell
+npm run build
+```
+
+`npm start` serves the built site and the API from one process.
+
+## Environment variables
+
+Copy `.env.example` to `.env`. Never commit `.env`. A missing variable switches its feature off; it does not crash the app.
+
+| Variable | Needed for |
+|---|---|
+| `DATABASE_URL` | Saving, sign-in and the AI limits (Neon pooled connection string) |
+| `SESSION_SECRET` | Signing in and saving in production. A long random value |
+| `GEMINI_API_KEY` | The AI step and reading screenshots |
+| `GEMINI_MODEL` | Optional. Defaults to `gemini-3.8-flash`, then `gemini-3.5-flash-lite` |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Sign-in codes, reminders, emails to trusted people |
+| `APP_URL` | Links in emails and the social share image |
+| `AI_DAILY_LIMIT_PER_USER` | AI checks per person per UTC day (default 3) |
+| `AI_GLOBAL_DAILY_CAP` | AI checks per UTC day for everyone together (default 100) |
+| `CRON_SECRET` | Optional. Restricts the daily reminder and clean-up job to Vercel Cron |
+
+## Deploy (Vercel Hobby and Neon free)
+
+`vercel.json` and `api/index.ts` run the API as a serverless function, with a daily cron job for reminders and clean-up. Tables are created on first use. Set the variables above, run `npx vercel` for a preview, then `npx vercel --prod`.
+
+### Free-tier limits to know
+
+- Google's [Gemini API terms](https://ai.google.dev/gemini-api/terms) allow only the **paid** service for users in the EEA, UK and Switzerland, so the AI step is switched off for visitors there. The rule-based check works everywhere.
+- On the free Gemini tier, Google may use what is sent to improve its products.
+- Gmail limits how many messages an account can send each day; the app stops at 300.
+- Vercel Hobby is for non-commercial use, and its cron jobs run once a day.
+
+## Privacy and safety design
+
+- Chats and screenshots are not stored after a check. Saving a case is a choice, and keeping the chat text is a second, separate choice.
+- No server record at all for a visitor until they choose to save something.
+- "Delete my data" removes cases, trusted people, links, reminders and sign-in.
+- Pasted chats are treated as untrusted data. There is a test for prompt injection.
+- Rate limits per IP and user, size and type limits on uploads, no request bodies in logs.
+- No passwords. Email one-time codes only, with per-address limits.
+- A privacy policy, terms and helplines are in the app.
+- Scam-signal research only: it does not look for where anyone lives or works.
+- No judgement by country, nationality, race, religion or accent.
+
+## Honest limits
+
+- It cannot prove that someone is real or fake, and video calls are not proof either.
+- It cannot read chats you do not give it, or block or reverse a payment.
+- It is not legal or financial advice.
+- Limits for visitors who are not signed in are per internet address, so people sharing one share the allowance.
+- The rules are English only and pattern-based: they will miss some scams and can flag honest people.
+- Without the AI step it cannot read screenshots, and says so.
+- Text inside screenshots cannot be masked before it is sent to the AI.
+- Reverse image search is a guided manual step, not automatic.
+
+## Brand
+
+The logo is a magnifying glass (a second look) with a heart (the relationship being checked) and a check mark.
+
+| Token | Colour |
+|---|---|
+| `--brand-teal` (tile, primary) | `#0F5C6E` |
+| `--brand-coral` (heart, accents only) | `#F26B5B` |
+| `--brand-white` | `#FFFFFF` |
+| `--brand-ink` (wordmark) | `#0F3D4A` |
+| `--brand-secondary` | `#4B6B75` |
+| `--brand-panel-dark` | `#0B2F3A` |
+| `--brand-tile-outline-dark` | `#3A8A9C` |
+| `--brand-tagline-dark` | `#A9C7CF` |
+
+Tokens live in `src/styles.css`. Logo files are in `public/`: `logo-icon.svg` (source), favicons, Apple touch icon, PWA and maskable icons, `email-logo.png` and `og-image.png`. Regenerate the PNGs with `npm run icons`. Do not stretch, recolour, rotate or add effects. Minimum size 16px, with clear space of a quarter of the icon's width. The wordmark is real text: "Second" at weight 400, "Look" at 500.
+
+## What's next
+
+A mobile app, partnerships with banks, more languages, and a review of the wording with people who have been through a scam.
