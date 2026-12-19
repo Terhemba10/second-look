@@ -5,6 +5,8 @@ import type { Db } from '../server/db';
 import { runCheck } from '../server/check';
 import { findQuote, norm } from '../shared/evidence';
 import { howSteps } from '../shared/how';
+import { answer, looksLikeQuestion } from '../shared/answer';
+import { bySide } from '../src/lib/ocr';
 import { SAMPLES } from '../shared/samples';
 import type { CheckInput, CheckResult } from '../shared/types';
 import { memoryDb, testApp } from './helpers';
@@ -168,5 +170,30 @@ describe('screenshots', () => {
   it('falls back and says so when Gemini fails, without using up a check', async () => {
     const r = await app(async () => { throw new Error('The AI service is busy'); }).check(shot());
     expect(r).toMatchObject({ level: 'stop', usedAI: false, how: { ai: 'busy', read: 'device', left: 3 } });
+  });
+});
+
+describe('who sent each line of a screenshot', () => {
+  const line = (text: string, x0: number, x1: number, y0: number) => ({ text, x0, x1, y0, y1: y0 + 20 });
+  it('labels sides and joins the lines of one bubble', () => {
+    expect(bySide([line('Can you send', 20, 300, 0), line('me £300 today', 20, 260, 24), line('I am not sure', 200, 385, 90)], 400))
+      .toBe('Them: Can you send me £300 today\nMe: I am not sure');
+  });
+  it('labels nothing when only one side shows', () => {
+    expect(bySide([line('hello there', 20, 300, 0), line('how are you', 20, 300, 60)], 400)).toBeNull();
+  });
+});
+
+describe('typed questions', () => {
+  it('tells a question from a pasted chat', () => {
+    expect(looksLikeQuestion('Is this a scam?')).toBe(true);
+    expect(looksLikeQuestion('Sam: can you send me £300?')).toBe(false);
+  });
+  it('answers without ever calling anything safe', async () => {
+    const r = await runCheck(CHATS.billSplit, null);
+    for (const q of ['Is this a scam?', 'Are they real?', 'Is it safe to send?', 'What should I do?', 'What is the weather?', 'Do you keep my chat?']) {
+      for (const result of [r, null]) expect(answer(q, result).join(' ')).not.toMatch(/\b(is|are|looks) safe\b|safe to (send|pay)|not a scam/i);
+    }
+    expect(answer('What is the capital of France?', null).join(' ')).toMatch(/not a general assistant/);
   });
 });

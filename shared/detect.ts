@@ -8,26 +8,32 @@ interface Rule {
   res: RegExp[];
   /** Skip the match when the words just before it say "don't" / "no need to". */
   negatable?: boolean;
+  /** Skip when the same message says it is already over, and nobody in the chat asks for anything. */
+  overIf?: RegExp;
   /** Only meaningful when the two people have not met. */
   unmetOnly?: boolean;
 }
 
+const COIN = '(bitcoin|btc|usdt|tether|ethereum|crypto(currency)?|forex)';
+const DOING = '(invest\\w*|trad(e|es|ing|ed)|send|buy|deposit\\w*|wallet|platform|profit\\w*|earn\\w*|returns?|teach|show you|withdraw\\w*|pay|fee|start with|put in|made (me )?(£|\\$|\\d))';
+
 const RULES: Rule[] = [
-  { id: 'gift_cards', negatable: true, res: [/\b(buy|get|send|purchase|need|pick up|grab)\b[^.?!]{0,60}\b(gift ?cards?|vouchers?|itunes|google play|steam cards?|apple cards?)\b/i, /\b(gift ?cards?|vouchers?)\b[^.?!]{0,60}\b(send|photo|picture|scratch|the codes?|numbers? on the back)\b/i] },
-  { id: 'money_mule', negatable: true, res: [/\b(receive|accept|take|hold)\b[^.?!]{0,60}\b(in|into|to|through) your (bank )?account\b/i, /\b(use|borrow) your (bank |paypal )?account\b/i, /\b(money|funds|payment|transfer)\b[^.]{0,60}\byour account\b[^?!]{0,100}\b(forward|send (it )?(on|to)|transfer (it )?to|keep (some|a little|\d+))/i] },
+  { id: 'gift_cards', negatable: true, res: [/\b(buy|get|send|purchase|need|pick up|grab)\b[^.?!]{0,60}\b(gift ?cards?|vouchers?|itunes|google play|steam cards?|apple cards?)\b/i, /\b((gift|steam|apple|itunes|razer) ?cards?|vouchers?)\b[^.?!]{0,60}\b(send|photos?|pics?|pictures?|scratch|the codes?|numbers? on the back)\b/i] },
+  { id: 'money_mule', negatable: true, res: [/\b(receive|accept|take|hold)\b[^.?!]{0,60}\b(in|into|to|through) your (bank )?account\b/i, /\b(use|borrow) your (bank |paypal )?account\b/i, /\b(money|funds|payment|transfer)\b[^.]{0,60}\byour account\b[^?!]{0,100}\b(forward|send (it )?(on|to)|transfer (it )?to|keep (some|a little|\d+))/i, /\b(pay|paid|send|sent|deposit|transfer)\b[^.?!]{0,40}\b(in|into|to) your (bank |paypal )?account\b[^?!]{0,100}\b(keep\b|forward|send (the rest|it on|on)\b|pass (it |the rest )?on)/i] },
   { id: 'create_account', negatable: true, res: [/\b(open|create|set ?up|register|make)\b[^.?!]{0,30}\baccount\b[^.?!]{0,30}\b(for me|in your name)\b/i, /\b(send|give|share) me your (log ?in|account details|online banking)\b/i] },
-  { id: 'share_details', negatable: true, res: [/\b(send|share|give|tell|text|read|forward|need)\b( me)?[^.?!]{0,40}\b(your (password|pin|passport|driving licen[cs]e|id (card|document)|card (number|details)|log ?in|social security|bank log ?in)|(verification|security|6[- ]digit) code|the code (you|that)[^.?!]{0,20}(got|received|sent))\b/i] },
-  { id: 'card_frozen', res: [/\b(card|bank|account)\b[^.?!]{0,40}\b(frozen|blocked|locked|suspended|restricted|froze)\b/i, /\b(frozen|blocked|froze)\b[^.?!]{0,20}\b(my )?(card|bank|account)\b/i] },
+  { id: 'share_details', negatable: true, res: [/\b(send|share|give|tell|text|read|forward|need)\b( me)?[^.?!]{0,40}\b(your (password|pin|passport|driving licen[cs]e|id (card|document)|card (number|details)|log ?in|social security|bank log ?in)|(verification|security|6[- ]digit) code|the code (you|that)[^.?!]{0,20}(got|received|sent))\b/i, /\b(\d[- ]digit|verification|security|one[- ]time) code\b[^?!]{0,90}\b(read|send|tell|text|give|forward)\b( (it|that|them))?( back)?( to)? me\b/i] },
+  { id: 'card_frozen', overIf: /\b(sorted (it|that|now)|(it'?s|got it|all) (sorted|fixed|unblocked)|working (again|now)|all (good|fine) now)\b/i, res: [/\b(card|bank|account)\b[^.?!]{0,40}\b(frozen|blocked|locked|suspended|restricted|froze)\b/i, /\b(frozen|blocked|froze)\b[^.?!]{0,20}\b(my )?(card|bank|account)\b/i] },
   { id: 'cant_access_card', res: [/\b(can'?t|cannot|can not|unable to|not allowed to|no way to)\b[^.?!]{0,30}\b(access|use|reach|get to|log ?in ?to)\b[^.?!]{0,30}\b(my )?(bank|card|account|money|funds|salary)\b/i] },
-  { id: 'release_fee', negatable: true, res: [/\b(customs|clearance|release|processing|courier|delivery|transfer|admin(istration)?|insurance|tax)\b[^.?!]{0,15}\b(fee|charge|duty|payment)\b[^?!]{0,120}\b(parcel|package|inheritance|prize|winnings|funds|money|box|consignment|release|payout)\b/i, /\b(parcel|package|inheritance|prize|consignment|funds|payout|withdraw(al)?)\b[^?!]{0,120}\b(fee|customs|tax|charge)\b/i] },
+  { id: 'release_fee', negatable: true, res: [/\b(customs|clearance|release|processing|courier|delivery|transfer|admin(istration)?|insurance|tax)\b[^.?!]{0,15}\b(fee|charge|duty|payment)\b[^?!]{0,120}\b(parcel|package|inheritance|prize|winnings|funds|money|box|consignment|release|payout)\b/i, /\b(parcel|package|inheritance|prize|consignment|box|trunk|funds|payout|withdraw(al)?)\b[^?!]{0,120}\b(fee|customs|tax|charge)\b/i] },
   { id: 'recovery', res: [/\b(recover|retrieve|get back|reclaim|trace)\b[^.?!]{0,40}\b(your|the) (lost |stolen )?(money|funds|savings|losses|crypto|investment)\b/i] },
-  { id: 'overpayment', res: [/\boverpa(y|id|yment)\b/i, /\b(sent|paid)\b[^.?!]{0,20}\b(too much|extra|more than)\b[^?!]{0,100}\b(send|refund|return)\b/i] },
+  { id: 'overpayment', res: [/\boverpa(y|id|yment)\b/i, /\b(sent|paid)\b[^.?!]{0,20}\b(too much|extra|more than)\b[^?!]{0,100}\b(send|refund|return)\b/i, /\b(accidentally|by mistake|by accident)\b[^.?!]{0,20}\b(sent|paid|transferred)\b[^?!]{0,120}\b(send|refund|return)\b/i] },
+  { id: 'emergency_threat', res: [/\bor i(('| wi)?ll)? (will )?(be )?(arrested|detained|deported|jailed|locked up)\b/i, /\b(i'?m|i am|being) (held|stuck|detained) at (the )?(border|airport|customs)\b/i] },
   { id: 'borrow', negatable: true, res: [/\b(take|taking|get|apply for)\b( out)?[^.?!]{0,20}\bloan\b/i, /\b(withdraw|take|cash (in|out)|use|draw)\b[^.?!]{0,40}\b(pension|401 ?\(?k\)?|retirement|ira|rrsp)\b/i, /\b(remortgage|sell (your|the) (house|home|car)|borrow (it|the money|some) from)\b/i] },
   { id: 'travel', res: [/\b(money|send|pay|cost|fee|help|need)\b[^?!]{0,90}\b(to )?(come|travel|fly|get)\b( home)?( and| to)? (to )?(see|visit|be with|meet) you\b/i, /\b(leave (request|fee|application|papers)|travel (fee|cost|documents?)|visa fee)\b/i] },
   { id: 'tickets', negatable: true, res: [/\b(pay|paying|buy|buying|book|booking|send( me)?( the)? money|help( me)? with)\b[^.?!]{0,50}\b(ticket|tickets|flight|flights|airfare|plane fare)\b/i] },
   { id: 'medical', res: [/\b(hospital|medical|surgery|operation|treatment|doctor'?s?)\b[^.?!]{0,30}\b(bill|fee|fees|cost|costs|deposit|money)\b/i, /\bpay (the )?(hospital|surgeon|clinic)\b/i] },
   { id: 'school_fees', res: [/\b(school|tuition|college|university|boarding)\b[^.?!]{0,15}\b(fees?|bill)\b/i] },
-  { id: 'crypto', res: [/\b(bitcoin|btc|usdt|tether|ethereum|crypto(currency)?|forex)\b/i, /\b(trading (platform|app|account|site|signals?)|invest(ment)? (platform|together|opportunity|app)|teach you (how )?to (trade|invest)|liquidity (pool|mining))\b/i] },
+  { id: 'crypto', res: [new RegExp(`\\b${DOING}\\b[^?!]{0,100}\\b${COIN}\\b`, 'i'), new RegExp(`\\b${COIN}\\b[^?!]{0,100}\\b${DOING}\\b`, 'i'), /\b(trading (platform|app|account|site|signals?)|invest(ment)? (platform|together|opportunity|app)|teach you (how )?to (trade|invest)|liquidity (pool|mining))\b/i] },
 
   { id: 'secrecy', res: [/\b(don'?t|do not|please don'?t|better not) (tell|mention|say anything)\b/i, /\b(keep (this|it|us) (a )?(secret|private|between us)|our (little )?secret|between you and me|(they|your (family|kids|children|friends|daughter|son)) (won'?t|will not|wouldn'?t|don'?t) understand)\b/i, /\b(if (the|your) bank asks|tell (the|your) bank (it|that))\b/i] },
   { id: 'urgency', res: [/\b(urgent(ly)?|right now|right away|immediately|asap|as soon as possible|hurry|before (it'?s too late|midnight|tonight|the deadline|the window closes)|today (or|before)|(by|needs? to be) today|no time (left|to))\b/i, /\bor i('?ll| will) (lose|be (stuck|arrested|kicked))\b/i] },
@@ -35,7 +41,7 @@ const RULES: Rule[] = [
   { id: 'cant_meet', unmetOnly: true, res: [/\b(does not|doesn'?t|won'?t|will not) (permit|allow)\b[^.?!]{0,20}\b(video|calls?|visits?|meeting)\b/i, /\b(can'?t|cannot|can not|not able to|unable to|not allowed to|not permitted to)\b[^.?!]{0,30}\b(video|face ?time|meet|call)\b/i, /\b(camera|webcam)\b[^.?!]{0,20}\b(broken|not working|damaged|banned|not allowed)\b/i] },
   { id: 'story_type', unmetOnly: true, res: [/\b(deployed|deployment|military|army base|(on|at) (the )?base|peace ?keeping|un mission|united nations|oil ?rig|offshore|widow(er|ed)?|inheritance|(nurse|doctor|surgeon|engineer|contractor)[^.?!]{0,20}(overseas|abroad)|(working|stationed|posted) (overseas|abroad))\b/i] },
   { id: 'fast_love', unmetOnly: true, res: [/\b(i love you|i'?m (falling )?in love|falling for you|soul ?mate|my (love|queen|king|darling|future (wife|husband))|god (sent|brought) you|meant to be|marry (you|me))\b/i] },
-  { id: 'money_request', negatable: true, res: [/\b(can|could|will|would) you\b[^.?!]{0,20}\b(send|lend|transfer|wire|pay|loan)\b[^.?!]{0,40}(£|\$|€|\d{2,}|\bmoney\b|\bme\b|\bit\b|\bhalf\b|\bdeposit\b)/i, /\bi need( you to send)?\b[^.?!]{0,30}((£|\$|€)\s?\d|\bmoney\b)/i, /\b(send|transfer|wire|pay|lend)\b[^.?!]{0,30}((£|\$|€)\s?\d|\b\d{2,}\b ?(pounds|dollars|euros)|\bmoney\b)/i, /((£|\$|€)\s?\d[\d,]*|\b\d[\d,]* ?(pounds|dollars|euros)\b)[^.?!]{0,30}\b(deposit|to me|for me)\b/i] },
+  { id: 'money_request', negatable: true, res: [/\b(can|could|will|would) you\b[^.?!]{0,20}\b(send|pay)\b[^.?!]{0,40}(£|\$|€|\d{2,}|\bmoney\b|\bhalf\b|\bdeposit\b)/i, /\b(can|could|will|would) you\b[^.?!]{0,20}\b(lend|transfer|wire|loan)\b[^.?!]{0,40}(£|\$|€|\d{2,}|\bmoney\b|\bme\b|\bit\b|\bhalf\b|\bdeposit\b)/i, /\bi need( you to send)?\b[^.?!]{0,30}((£|\$|€)\s?\d|\bmoney\b)/i, /\b(send|transfer|wire|pay|lend)\b[^.?!]{0,30}((£|\$|€)\s?\d|\b\d{2,}\b ?(pounds|dollars|euros)|\bmoney\b)/i, /((£|\$|€)\s?\d[\d,]*|\b\d[\d,]* ?(pounds|dollars|euros)\b)[^.?!]{0,30}(?<!\bno )\b(deposit|to me|for me)\b/i] },
   { id: 'moved_app', unmetOnly: true, res: [/\b((add|message|text|chat with|talk to|find) me on|(let'?s|can we|we should) (move|talk|chat|go) (on|to|over to))\b[^.?!]{0,20}\b(whats ?app|telegram|signal|hangouts|google chat|wickr)\b/i, /\b(whats ?app|telegram|signal)\b[^.?!]{0,30}\b(is better|instead|more private)\b/i] },
 ];
 
@@ -82,6 +88,7 @@ export class FlagBag {
 }
 
 export function scanMessages(messages: Message[], met: boolean, bag: FlagBag) {
+  const asked = messages.some((x) => x.from !== 'me' && (ASKING.test(x.text) || /\b(send|lend|transfer|wire|zelle|e-?transfer)\b/i.test(x.text)));
   for (const m of messages) {
     if (m.from === 'me') continue;
     for (const rule of RULES) {
@@ -90,6 +97,7 @@ export function scanMessages(messages: Message[], met: boolean, bag: FlagBag) {
         const hit = re.exec(m.text);
         if (!hit) continue;
         if (rule.negatable && NEGATION.test(m.text.slice(0, hit.index))) continue;
+        if (rule.overIf?.test(m.text) && !asked) continue;
         bag.add(rule.id, 'chat', snippet(m.text, hit.index), hit[0].slice(0, 120));
         break;
       }

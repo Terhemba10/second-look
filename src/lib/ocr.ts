@@ -15,6 +15,36 @@ export function tidyOcr(text: string, confidence: number): string {
   return confidence < 45 || words < 4 ? '' : maskSecrets(lines.join('\n')).text;
 }
 
+export interface Line { text: string; x0: number; x1: number; y0: number; y1: number }
+
+/**
+ * Uses where each line sits to say who sent it: chat apps put your messages on the right. Lines of one
+ * bubble are joined. If the two sides are not both clearly there, nothing is labelled, because
+ * calling their message yours would hide it from the warning checks.
+ */
+export function bySide(lines: Line[], width: number): string | null {
+  const side = (l: Line) => (l.x0 / width > 0.22 && (width - l.x1) / width < 0.14 ? 'Me' : l.x0 / width < 0.2 ? 'Them' : '');
+  const sides = lines.map(side);
+  if (!sides.includes('Me') || !sides.includes('Them')) return null;
+  const out: { who: string; text: string; bottom: number }[] = [];
+  lines.forEach((l, i) => {
+    const text = l.text.trim();
+    const last = out[out.length - 1];
+    // Times, ticks and other scraps must not become messages.
+    if (!/\p{L}{2}/u.test(text)) return;
+    if (last && last.who === sides[i] && l.y0 - last.bottom < (l.y1 - l.y0) * 0.9) { last.text += ` ${text}`; last.bottom = l.y1; }
+    else out.push({ who: sides[i], text, bottom: l.y1 });
+  });
+  return out.map((m) => (m.who ? `${m.who}: ${m.text}` : m.text)).join('\n');
+}
+
+const widthOf = async (src: string) => {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  return img.naturalWidth;
+};
+
 const within = <T,>(ms: number, work: Promise<T>) =>
   Promise.race([work, new Promise<never>((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
 
@@ -33,8 +63,12 @@ export async function readPictures(images: Image[]): Promise<string[]> {
     const worker = await within(60_000, starting);
     try {
       for (const [i, image] of images.entries()) {
-        const { data } = await within(60_000, worker.recognize(`data:${image.mediaType};base64,${image.data}`));
-        out[i] = tidyOcr(data.text, data.confidence);
+        const src = `data:${image.mediaType};base64,${image.data}`;
+        const { data } = await within(60_000, worker.recognize(src, {}, { text: true, blocks: true }));
+        const lines = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((para) => para.lines))
+          .map((l) => ({ text: l.text.replace(/\s+/g, ' '), ...l.bbox }));
+        const labelled = lines.length ? bySide(lines, await widthOf(src)) : null;
+        out[i] = tidyOcr(labelled ?? data.text, data.confidence);
       }
     } finally {
       await worker.terminate();

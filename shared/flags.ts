@@ -27,6 +27,7 @@ export const FLAGS: FlagDef[] = [
   { id: 'tickets', severity: 'stop', ask: 'Pay for tickets (flights, events, travel), buy them for them, or buy tickets they are selling', title: 'They asked you to pay for tickets', explain: 'Tickets paid for someone you have not met are very often never used, or never existed.' },
   { id: 'medical', severity: 'stop', ask: 'Pay a medical or hospital bill (theirs or a relative’s)', title: 'A sudden medical or hospital bill', explain: 'An emergency you cannot check is one of the most common ways to make someone send money fast.' },
   { id: 'school_fees', severity: 'stop', ask: 'Pay school fees for their son or daughter', title: 'School fees for their child', explain: 'A story about a child is used because it is very hard to say no to.' },
+  { id: 'emergency_threat', severity: 'stop', title: 'An emergency with a threat if you do not pay', explain: 'Being told someone will be arrested or stuck unless you pay is used to stop you checking.' },
   { id: 'romance_money', severity: 'stop', title: 'Money and romance, without having met', explain: 'If you have not met someone in person, do not send them money, however real the feelings are.' },
 
   { id: 'secrecy', severity: 'caution', ask: 'Keep this secret from family, friends or my bank', title: 'You are asked to keep it secret', explain: 'Secrecy keeps away the people who could help you check the story.' },

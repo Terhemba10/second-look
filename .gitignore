@@ -16,3 +16,5 @@ dist/
 
 # copied from node_modules before each build
 public/tesseract/
+tests/campaign/shots/
+test-fixtures-private/
