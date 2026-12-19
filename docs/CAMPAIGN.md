@@ -2,6 +2,20 @@
 
 All chats and pictures are fictional. It does not show the app is perfect. It shows what was measured.
 
+## Update: branch `next-fixes`
+
+This section is newer than the rest of the page. Three identical passes of tests (159), rules campaign, device screenshot reading, scoring and screen checks (162/162).
+
+| Set | Scams Stop or Caution | Ordinary given Stop |
+|---|---|---|
+| Tuning (seen by the rules) | 88/88 | 0/51 |
+| Older hold-out (read before) | 18/18 | 0/9 |
+| Unseen, rules alone | 9/22 (40.9%) | 0/22 |
+| Unseen, with the AI (real calls) | 22/22 | 0/8 sampled |
+| Drawn screenshots, read on the device | 59/62 | 0/31 |
+
+The unseen rules-only figure is far below the 95% target. Both unseen sets were written by the author of the rules. Details: `tests/campaign/last-run.md`, `last-fresh-ai.md`, `last-reliability.md` and `docs/NEXT.md`.
+
 ## Result in short
 
 | | Tuning (70%) | Hold-out (30%) |
