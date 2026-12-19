@@ -6,7 +6,8 @@ Second Look is a web app for adults who are being asked for money by someone the
 
 It is advice only. It cannot see or block payments, and it cannot prove who anyone is. It is built to **interrupt** a scam, not to guarantee it stops.
 
-- **Live link:** _to be added after deployment_
+- **Live link:** https://secondlookapp.vercel.app
+- **AI note:** AI checks are not available in the EEA, UK and Switzerland, where the standard check is used.
 - **Try it with no sign-up and no key:** press a sample case on the home page (or add `/?sample=daniel`, `elena`, `amara`, `friend` or `seller` to the address)
 
 ![Home screen](docs/screenshots/home.png)

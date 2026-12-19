@@ -1,5 +1,9 @@
 # Devpost draft
 
+**Live:** https://secondlookapp.vercel.app
+
+AI checks are not available in the EEA, UK and Switzerland, where the standard check is used.
+
 ## One-paragraph pitch
 
 Second Look is a calm second opinion before you send money to someone you met online. Paste the chat, answer a few plain questions, and it shows the warning signs in your own conversation, remembers how much you have already paid, and helps you pause, ask someone you trust and talk honestly to your bank. No sign-up is needed to try it, it never says "safe", and it never shames anyone.
