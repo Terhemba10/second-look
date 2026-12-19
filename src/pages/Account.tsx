@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LargeLockup } from '../components/Logo';
 import { Button, ButtonLink, Card, Choice, ErrorNote, Field, Loading, PageHeader, useLoad } from '../components/ui';
+import { clearHistory } from '../lib/history';
 import { api } from '../lib/api';
 import { useApp } from '../lib/state';
 
@@ -91,7 +92,7 @@ export function Trusted() {
 }
 
 export function Settings() {
-  const { theme, setTheme, helper, setHelper, reset } = useApp();
+  const { theme, setTheme, size, setSize, helper, setHelper, reset } = useApp();
   const me = useLoad(api.me);
   const [message, setMessage] = useState('');
 
@@ -104,6 +105,12 @@ export function Settings() {
         <h2>How it looks</h2>
         <Choice type="radio" name="theme" checked={theme !== 'dark'} onChange={() => setTheme('light')}>Light</Choice>
         <Choice type="radio" name="theme" checked={theme === 'dark'} onChange={() => setTheme('dark')}>Dark</Choice>
+        <h3>Text size</h3>
+        <div className="row">
+          <Button variant="secondary" aria-label="Smaller text" disabled={size <= 0} onClick={() => setSize(size - 1)}>A-</Button>
+          <Button variant="secondary" aria-label="Normal text size" aria-pressed={size === 0} onClick={() => setSize(0)}>A</Button>
+          <Button variant="secondary" aria-label="Bigger text" disabled={size >= 2} onClick={() => setSize(size + 1)}>A+</Button>
+        </div>
         <Choice type="checkbox" name="helper" checked={helper} onChange={setHelper}>I’m helping someone else</Choice>
       </fieldset>
 
@@ -117,7 +124,7 @@ export function Settings() {
       <section className="card">
         <h2>Your privacy</h2>
         <ul>
-          <li>Chats and screenshots are not kept after a check, unless you save a case.</li>
+          <li>Screenshots are never stored by us. Past results, with short quotes, stay on this device until you delete them.</li>
           <li>Card numbers, codes and passwords in text are hidden before anything is sent.</li>
           <li>A chat goes to Google’s Gemini AI only if you tick the box for it.</li>
           <li>Nobody is told anything unless you share it.</li>
@@ -133,12 +140,12 @@ export function Settings() {
         <p className="row"><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms of use</Link></p>
       </section>
 
-      <section className="card">
+      <section className="card" id="delete">
         <h2>Delete my data</h2>
-        <p>Removes your saved cases, trusted people, shared links, reminders and sign-in.</p>
+        <p>Removes your past checks on this device, saved cases, trusted people, shared links, reminders and sign-in.</p>
         <Button variant="secondary" onClick={async () => {
           if (!confirm('Delete all your Second Look data? This cannot be undone.')) return;
-          try { await api.deleteAll(); reset(); localStorage.clear(); setTheme(theme); await me.reload(); setMessage('Your data has been deleted.'); }
+          try { await api.deleteAll(); reset(); clearHistory(); localStorage.clear(); setTheme(theme); await me.reload(); setMessage('Your data has been deleted.'); }
           catch (e) { setMessage((e as Error).message); }
         }}>Delete my data</Button>
         <p role="status">{message}</p>

@@ -1,6 +1,17 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { CheckInput, CheckResult } from '../../shared/types';
 
+export interface ChatState {
+  busy: { agree: boolean } | null;
+  error: string;
+  /** Typed questions and their written answers. */
+  asked: { q: string; a: string[]; mayBeChat?: boolean }[];
+  sample?: string;
+  historyId?: string;
+  saved?: CheckResult;
+}
+const emptyChat = (): ChatState => ({ busy: null, error: '', asked: [] });
+
 export const emptyDraft = (): CheckInput => ({ chatText: '', images: [], about: {}, facts: {}, asks: [], funding: [] });
 
 function usePref(key: string, initial: string) {
@@ -20,12 +31,19 @@ function useStore() {
   const [result, setResult] = useState<CheckResult | null>(null);
   const [theme, setThemePref] = usePref('sl-theme', 'light');
   const [helper, setHelper] = usePref('sl-helper', 'no');
+  const [sizePref, setSizePref] = usePref('sl-size', '0');
+  const [chat, setChat] = useState(emptyChat);
+  const size = Math.min(2, Math.max(0, Number(sizePref) || 0));
+  const setSize = (n: number) => {
+    document.documentElement.dataset.size = String(n);
+    setSizePref(String(n));
+  };
   const setTheme = (t: string) => {
     document.documentElement.dataset.theme = t;
     setThemePref(t);
   };
-  const reset = () => { setDraft(emptyDraft()); setResult(null); };
-  return { draft, setDraft, result, setResult, reset, theme, setTheme, helper: helper === 'yes', setHelper: (h: boolean) => setHelper(h ? 'yes' : 'no') };
+  const reset = () => { setDraft(emptyDraft()); setResult(null); setChat(emptyChat()); };
+  return { chat, setChat, size, setSize, draft, setDraft, result, setResult, reset, theme, setTheme, helper: helper === 'yes', setHelper: (h: boolean) => setHelper(h ? 'yes' : 'no') };
 }
 
 const Store = createContext<ReturnType<typeof useStore> | null>(null);

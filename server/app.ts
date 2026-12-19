@@ -316,7 +316,8 @@ export function createApp(deps: Deps) {
       if (!isSmallJpeg(Buffer.from(img.data, 'base64'))) fail(400, 'I couldn’t open that picture. Please take a new screenshot of the chat and try again.');
     }
     // The AI is asked to read screenshots, or when the rules are unsure, and only with permission.
-    const pictures = !!input.images?.length;
+    // Words read from a screenshot that was kept on the device count as a screenshot too.
+    const pictures = !!input.images?.length || (!!input.fromPictures && !aiConsent);
     let reason: { code: Blocked; text: string } | undefined;
     let blocked: How['ai'] | undefined;
     let reserved: { key: string }[] | null = null;

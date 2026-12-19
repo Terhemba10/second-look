@@ -1,38 +1,76 @@
-import { BookOpen, FolderOpen, House, LifeBuoy, Menu, Search, Settings, Users, X, type LucideIcon } from 'lucide-react';
+import { BookOpen, CircleHelp, FolderOpen, Info, LifeBuoy, Menu, Moon, Plus, Settings, Shield, Sun, Trash2, Users, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { LEVEL_TEXT } from '../../shared/flags';
+import { removeHistory, useHistory, type PastCheck } from '../lib/history';
+import { useApp } from '../lib/state';
 import { Helplines } from './Helplines';
-import { HomeLockup, LogoIcon } from './Logo';
+import { HomeLockup } from './Logo';
 
 const ITEMS: [string, string, LucideIcon][] = [
-  ['/', 'Home', House],
-  ['/check', 'Check someone', Search],
   ['/cases', 'My cases', FolderOpen],
   ['/trusted', 'Trusted people', Users],
   ['/learn', 'Learn', BookOpen],
-  ['/help', 'Get help', LifeBuoy],
-  ['/settings', 'Settings and privacy', Settings],
+  ['/help', 'Helplines', LifeBuoy],
+  ['/privacy', 'Privacy', Shield],
+  ['/settings', 'Settings', Settings],
+  ['/about', 'About', Info],
 ];
 /** Screens made of lists or cards use the wider column; forms and reading stay narrow. */
-const WIDE = ['/', '/cases', '/learn'];
+const WIDE = ['/about', '/cases', '/learn'];
 
-const SidebarItem = ({ to, label, icon: Icon, onClick }: { to: string; label: string; icon: LucideIcon; onClick?: () => void }) => (
-  <li>
-    <NavLink to={to} end={to === '/'} onClick={onClick}>
-      <Icon size={22} aria-hidden="true" /><span>{label}</span>
-    </NavLink>
-  </li>
-);
+export const historyTitle = (x: PastCheck) =>
+  `Check on ${new Date(x.at).toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })}: ${LEVEL_TEXT[x.result.level].label}`;
 
-const Nav = ({ onNavigate }: { onNavigate?: () => void }) => (
-  <nav aria-label="Main">
-    <ul className="nav">
-      {ITEMS.map(([to, label, icon]) => <SidebarItem key={to} to={to} label={label} icon={icon} onClick={onNavigate} />)}
-    </ul>
-  </nav>
-);
+function Nav({ onNavigate }: { onNavigate?: () => void }) {
+  const history = useHistory();
+  const { reset } = useApp();
+  const navigate = useNavigate();
+  return (
+    <nav aria-label="Main" className="stack">
+      <button type="button" className="btn newchat" onClick={() => { reset(); navigate('/check'); onNavigate?.(); }}>
+        <Plus size={22} aria-hidden="true" />New check
+      </button>
+      {history.length > 0 && (
+        <ul className="nav history" aria-label="Past checks">
+          {history.map((x) => (
+            <li key={x.id}>
+              <NavLink to={`/history/${x.id}`} onClick={onNavigate}>{historyTitle(x)}</NavLink>
+              <button type="button" className="icon-btn" aria-label={`Delete ${historyTitle(x)}`} onClick={() => removeHistory(x.id)}><Trash2 size={20} aria-hidden="true" /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ul className="nav">
+        {ITEMS.map(([to, label, Icon]) => (
+          <li key={to}>
+            <NavLink to={to} onClick={onNavigate}><Icon size={22} aria-hidden="true" /><span>{label}</span></NavLink>
+          </li>
+        ))}
+        <li>
+          <Link to="/settings#delete" onClick={onNavigate}><Trash2 size={22} aria-hidden="true" /><span>Delete all my data</span></Link>
+        </li>
+      </ul>
+    </nav>
+  );
+}
 
-export function Layout({ children }: { children: ReactNode }) {
+/** Desktop only; phones have the same controls in Settings. */
+function Toolbar() {
+  const { theme, setTheme, size, setSize } = useApp();
+  return (
+    <div className="toolbar" role="toolbar" aria-label="Display" aria-orientation="vertical">
+      <button type="button" className="icon-btn" aria-label="Bigger text" disabled={size >= 2} onClick={() => setSize(size + 1)}>A+</button>
+      <button type="button" className="icon-btn" aria-label="Smaller text" disabled={size <= 0} onClick={() => setSize(size - 1)}>A-</button>
+      <button type="button" className="icon-btn" aria-label={theme === 'dark' ? 'Use light mode' : 'Use dark mode'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+        {theme === 'dark' ? <Sun size={22} aria-hidden="true" /> : <Moon size={22} aria-hidden="true" />}
+      </button>
+      <Link className="icon-btn" to="/help" aria-label="Help"><CircleHelp size={22} aria-hidden="true" /></Link>
+    </div>
+  );
+}
+
+export function Layout({ children, chat }: { children: ReactNode; chat?: boolean }) {
   const drawer = useRef<HTMLDialogElement>(null);
   const { pathname } = useLocation();
   const first = useRef(true);
@@ -52,9 +90,10 @@ export function Layout({ children }: { children: ReactNode }) {
       <a className="skip" href="#content">Skip to the page</a>
       <header className="topbar">
         <button type="button" className="icon-btn" onClick={() => drawer.current?.showModal()} aria-label="Open menu">
-          <Menu size={24} aria-hidden="true" />
+          <Menu size={26} aria-hidden="true" />
         </button>
-        <LogoIcon size={40} />
+        {/* The logo appears once on a phone, as the guide's picture in the chat. */}
+        <span className="brand">Second <strong>Look</strong></span>
       </header>
       <dialog ref={drawer} className="drawer" aria-label="Menu" onClick={(e) => e.target === e.currentTarget && close()}>
         <div className="drawer-head">
@@ -67,17 +106,20 @@ export function Layout({ children }: { children: ReactNode }) {
         <HomeLockup />
         <Nav />
       </aside>
-      <main className="main" id="content" tabIndex={-1}>
+      <main className={chat ? 'main chatting' : 'main'} id="content" tabIndex={-1}>
         <div className={WIDE.includes(pathname) ? 'page wide' : 'page'}>
           {children}
-          <footer className="footer stack-sm">
-            <p>Second Look gives advice only. It cannot prove who someone is, cannot block a payment, and is not legal or financial advice.</p>
-            {/* Home shows the helplines in their own card. */}
-            {pathname !== '/' && <Helplines />}
-            <p className="row"><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link><Link to="/help">Get help</Link></p>
-          </footer>
+          {!chat && (
+            <footer className="footer stack-sm">
+              <p>Second Look gives advice only. It cannot prove who someone is, cannot block a payment, and is not legal or financial advice.</p>
+              {/* The landing page shows the helplines in their own card. */}
+              {pathname !== '/about' && pathname !== '/' && <Helplines />}
+              <p className="row"><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link><Link to="/help">Get help</Link></p>
+            </footer>
+          )}
         </div>
       </main>
+      <Toolbar />
     </div>
   );
 }

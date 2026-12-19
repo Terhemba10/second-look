@@ -13,11 +13,10 @@ export function Learn() {
       <ul className="grid plain">
         {FLAGS.filter((f) => f.severity === severity).map((f) => (
           <li key={f.id}>
-            <div className="card">
-              <Tag tone={severity}>{severity === 'stop' ? 'Stop' : 'Be careful'}</Tag>
-              <h3>{f.title}</h3>
-              <p className="small muted">{f.explain}</p>
-            </div>
+            <details className="card">
+              <summary><span className="stack-sm"><Tag tone={severity}>{severity === 'stop' ? 'Stop' : 'Be careful'}</Tag>{f.title}</span></summary>
+              <p className="muted">{f.explain}</p>
+            </details>
           </li>
         ))}
       </ul>

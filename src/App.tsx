@@ -1,12 +1,12 @@
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { ButtonLink, Empty } from './components/ui';
 import { CaseDetail, Cases } from './pages/Cases';
-import { Check } from './pages/Check';
+import { Chat } from './pages/Chat';
+import { Past } from './pages/Past';
 import { AfterLoss, Help, Learn } from './pages/Guides';
 import { Privacy, Terms } from './pages/Legal';
 import { Home } from './pages/Home';
-import { Result } from './pages/Result';
 import { Settings, SignIn, Trusted } from './pages/Account';
 import { Shared } from './pages/Shared';
 
@@ -17,16 +17,25 @@ const NotFound = () => (
   </Empty>
 );
 
+/** First-time visitors get the landing page; returning users go straight to the chat. */
+const returning = () => {
+  try { return localStorage.getItem('sl-seen') === 'yes' && !window.location.search; } catch { return false; }
+};
+
 export function App() {
+  const { pathname } = useLocation();
+  const chat = pathname === '/check' || pathname === '/result' || (pathname === '/' && returning());
   return (
     <Routes>
       <Route path="/shared/:token" element={<Shared />} />
       <Route path="*" element={
-        <Layout>
+        <Layout chat={chat}>
           <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/check" element={<Check />} />
-            <Route path="/result" element={<Result />} />
+            <Route path="/" element={chat ? <Chat /> : <Home />} />
+            <Route path="/about" element={<Home />} />
+            <Route path="/check" element={<Chat />} />
+            <Route path="/result" element={<Chat />} />
+            <Route path="/history/:id" element={<Past />} />
             <Route path="/cases" element={<Cases />} />
             <Route path="/cases/:id" element={<CaseDetail />} />
             <Route path="/trusted" element={<Trusted />} />

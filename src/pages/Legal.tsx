@@ -14,6 +14,8 @@ export function Privacy() {
       <h2>Screenshots and the optional AI</h2>
       <p>Your screenshots are sent to Google’s Gemini service only if you tick the consent box. They pass through our server and we do not store them, even if you save the check. Nothing inside a picture can be hidden for you, so cover names, bank details and passwords first if you can.</p>
       <p>For typed text, only if you tick the box and the built-in rules are not sure, the words are sent to Gemini, with names, emails and phone numbers we can find removed first. On the free service, Google may use what is sent to improve its products and people at Google may read it. See <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">Google’s Gemini API terms</a>.</p>
+      <h2>History on your device</h2>
+      <p>Each result (the level, how it was checked, the warning signs and their short quotes) is kept in your browser so you can find it in the menu. It is not sent to us. Delete one from the menu, or all of them with “Delete my data”. On a shared phone or computer, others can see it.</p>
       <h2>What a saved check holds</h2>
       <p>If you choose to save a check we keep: the name you gave, where you met, the result, how it was checked, the warning signs with the short quotes from the chat, your payment log, and the whole conversation text only if you also tick that box. We never keep the screenshots. <Link to="/settings">Delete my data</Link> removes all of it.</p>
       <h2>What is stored, and for how long</h2>
