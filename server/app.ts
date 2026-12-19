@@ -305,7 +305,8 @@ export function createApp(deps: Deps) {
     } catch {
       database = false;
     }
-    return c.json({ ai: await aiStatus(c, database ? await optionalUser(c) : null), email: !!mailer, saving: database && !!secret });
+    const country = (deps.trustProxy && c.req.header('x-vercel-ip-country')?.toUpperCase()) || null;
+    return c.json({ country, ai: await aiStatus(c, database ? await optionalUser(c) : null), email: !!mailer, saving: database && !!secret });
   });
 
   app.post('/check', async (c) => {

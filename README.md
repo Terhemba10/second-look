@@ -29,7 +29,7 @@ Reported figures understate reality because most victims never report. How each 
 
 ## What it does
 
-- **Check someone:** one question per screen. Paste messages or add screenshots, add the details you have, tick what they are asking for.
+- **Guided chat:** send a screenshot or paste the chat. The guide reads it, runs the checks, asks before using AI, and shows the result in the conversation. It is not a general chatbot.
 - **Red-flag check:** 26 warning signs, with the matching messages quoted and highlighted.
 - **Result:** Low concern, Caution or Stop. Never "Safe". A Stop screen has exactly three next steps.
 - **Scam-signal research:** website age, email type, and links to search for scam reports yourself. Every item says *Found a warning sign*, *Found nothing* or *Could not check*.
@@ -42,8 +42,8 @@ Reported figures understate reality because most victims never report. How each 
 
 1. Secrets (card numbers, codes, passwords, account numbers) are masked in the browser and again on the server.
 2. A **rule-based checker** reads the other person's messages. It is deterministic and always runs.
-3. **Three steps.** Screenshots are read on your own device (Tesseract.js, English) into a box you can edit. The built-in rules check the words and say how sure they are. Only when they are unsure is the optional AI asked: it needs a Gemini key, a visitor outside the EEA, UK and Switzerland, a ticked consent box and checks left today. It gets masked text, not pictures, and can only add warnings. If it cannot run, the result says **Partial check** (or **Not checked yet**) and why. A picture is sent only if the device cannot read it and you agree to that separately.
-4. The AI can only **add** flags from a fixed list, with a quote that really is in the chat. It cannot remove a flag, lower the level, or put its own words on screen.
+3. **Screenshot first.** Every screenshot is read on your device (Tesseract.js, English) and checked by the rules. If you say yes, Google Gemini also reads the pictures and analyses the chat (needs a key, a visitor outside the EEA, UK and Switzerland, and checks left today). Without a yes, pictures never leave the device. Every result shows how it was checked.
+4. The AI can only **add** flags from a fixed list, each with a quote that is checked against the chat. It cannot remove a flag or lower the level. Its summary and questions are filtered so it never calls anyone safe.
 5. If the AI is off, fails or is used up, the rules give the result and the screen says so.
 
 More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -105,7 +105,7 @@ Copy `.env.example` to `.env`. Never commit `.env`. A missing variable switches 
 
 ## Privacy and safety design
 
-- Chats and screenshots are not stored after a check. Saving a case is a choice, and keeping the chat text is a second, separate choice.
+- Screenshots are never stored by us. Past results, with short quotes, are kept in the browser until deleted. Saving a case on the server is a choice, and keeping the chat text is a second, separate choice.
 - No server record at all for a visitor until they choose to save something.
 - "Delete my data" removes cases, trusted people, links, reminders and sign-in.
 - Pasted chats are treated as untrusted data. There is a test for prompt injection.
@@ -115,6 +115,24 @@ Copy `.env.example` to `.env`. Never commit `.env`. A missing variable switches 
 - Scam-signal research only: it does not look for where anyone lives or works.
 - No judgement by country, nationality, race, religion or accent.
 
+## Testing
+
+```powershell
+npm test
+```
+
+The campaign with fictional chats (rules and a mocked AI), then drawn screenshots and browser checks:
+
+```powershell
+npm run campaign
+```
+
+```powershell
+npm run build; npm run campaign:shots; npm run campaign:ocr; npm run campaign:score; npm run campaign:ui
+```
+
+Results are in [docs/CAMPAIGN.md](docs/CAMPAIGN.md).
+
 ## Honest limits
 
 - It cannot prove that someone is real or fake, and video calls are not proof either.
@@ -123,7 +141,7 @@ Copy `.env.example` to `.env`. Never commit `.env`. A missing variable switches 
 - Limits for visitors who are not signed in are per internet address, so people sharing one share the allowance.
 - The rules are English only and pattern-based: they will miss some scams and can flag honest people.
 - On-device reading is English only and can misread small or dark screenshots; the words are shown so you can fix them.
-- If you agree to send an unreadable picture to the AI, nothing inside it can be masked.
+- If you agree to let the AI read a screenshot, nothing inside the picture can be masked.
 - Reverse image search is a guided manual step, not automatic.
 
 ## Brand

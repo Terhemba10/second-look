@@ -23,7 +23,8 @@ export interface Line { text: string; x0: number; x1: number; y0: number; y1: nu
  * calling their message yours would hide it from the warning checks.
  */
 export function bySide(lines: Line[], width: number): string | null {
-  const side = (l: Line) => (l.x0 / width > 0.22 && (width - l.x1) / width < 0.14 ? 'Me' : l.x0 / width < 0.2 ? 'Them' : '');
+  // Theirs start at the left edge. Yours start well in, and sit nearer the right than the left.
+  const side = (l: Line) => (l.x0 / width > 0.2 && (width - l.x1) < l.x0 * 0.75 ? 'Me' : l.x0 / width < 0.15 ? 'Them' : '');
   const sides = lines.map(side);
   if (!sides.includes('Me') || !sides.includes('Them')) return null;
   const out: { who: string; text: string; bottom: number }[] = [];

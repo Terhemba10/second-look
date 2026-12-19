@@ -30,6 +30,10 @@ export const REPORTING: { country: string; bankFirst: string; contacts: Contact[
   },
 ];
 
+/** Which list a visitor sees first, from the hosting provider's country code. Anything else: no list. */
+export const homeCountry = (code: string | null | undefined) =>
+  REPORTING.find((r) => r.country === { GB: 'United Kingdom', US: 'United States', CA: 'Canada' }[code ?? ''])?.country ?? null;
+
 export const CRISIS_DIRECTORY = 'https://findahelpline.com';
 
 const DISTRESS = /\b(kill myself|end my life|suicid\w*|want to die|don'?t want to (live|be here)|no reason to live|can'?t go on|hopeless|nothing left to live)\b/i;

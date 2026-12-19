@@ -21,7 +21,7 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
 export interface ShareBody { personName?: string; level: Verdict; flags: { id: string; quotes: string[] }[] }
 
 export const api = {
-  status: () => request<{ ai: AiStatus; email: boolean; saving: boolean }>('/status'),
+  status: () => request<{ country?: string | null; ai: AiStatus; email: boolean; saving: boolean }>('/status'),
   check: (input: CheckInput) => request<CheckResult>('/check', 'POST', input),
   research: (about: About) => request<{ items: ResearchItem[] }>('/research', 'POST', { about }),
   me: () => request<{ email: string | null }>('/me'),

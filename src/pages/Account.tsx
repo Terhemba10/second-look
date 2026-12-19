@@ -107,9 +107,9 @@ export function Settings() {
         <Choice type="radio" name="theme" checked={theme === 'dark'} onChange={() => setTheme('dark')}>Dark</Choice>
         <h3>Text size</h3>
         <div className="row">
-          <Button variant="secondary" aria-label="Smaller text" disabled={size <= 0} onClick={() => setSize(size - 1)}>A-</Button>
-          <Button variant="secondary" aria-label="Normal text size" aria-pressed={size === 0} onClick={() => setSize(0)}>A</Button>
-          <Button variant="secondary" aria-label="Bigger text" disabled={size >= 2} onClick={() => setSize(size + 1)}>A+</Button>
+          <Button variant="secondary" aria-label="A- smaller text" disabled={size <= 0} onClick={() => setSize(size - 1)}>A-</Button>
+          <Button variant="secondary" aria-label="A, normal text size" aria-pressed={size === 0} onClick={() => setSize(0)}>A</Button>
+          <Button variant="secondary" aria-label="A+ bigger text" disabled={size >= 2} onClick={() => setSize(size + 1)}>A+</Button>
         </div>
         <Choice type="checkbox" name="helper" checked={helper} onChange={setHelper}>I’m helping someone else</Choice>
       </fieldset>

@@ -59,14 +59,14 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
 function Toolbar() {
   const { theme, setTheme, size, setSize } = useApp();
   return (
-    <div className="toolbar" role="toolbar" aria-label="Display" aria-orientation="vertical">
-      <button type="button" className="icon-btn" aria-label="Bigger text" disabled={size >= 2} onClick={() => setSize(size + 1)}>A+</button>
-      <button type="button" className="icon-btn" aria-label="Smaller text" disabled={size <= 0} onClick={() => setSize(size - 1)}>A-</button>
+    <aside className="toolbar" aria-label="Display settings">
+      <button type="button" className="icon-btn" aria-label="A+ bigger text" disabled={size >= 2} onClick={() => setSize(size + 1)}>A+</button>
+      <button type="button" className="icon-btn" aria-label="A- smaller text" disabled={size <= 0} onClick={() => setSize(size - 1)}>A-</button>
       <button type="button" className="icon-btn" aria-label={theme === 'dark' ? 'Use light mode' : 'Use dark mode'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
         {theme === 'dark' ? <Sun size={22} aria-hidden="true" /> : <Moon size={22} aria-hidden="true" />}
       </button>
       <Link className="icon-btn" to="/help" aria-label="Help"><CircleHelp size={22} aria-hidden="true" /></Link>
-    </div>
+    </aside>
   );
 }
 

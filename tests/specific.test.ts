@@ -6,6 +6,7 @@ import { runCheck } from '../server/check';
 import { findQuote, norm } from '../shared/evidence';
 import { howSteps } from '../shared/how';
 import { answer, looksLikeQuestion } from '../shared/answer';
+import { homeCountry } from '../shared/links';
 import { bySide } from '../src/lib/ocr';
 import { SAMPLES } from '../shared/samples';
 import type { CheckInput, CheckResult } from '../shared/types';
@@ -195,5 +196,11 @@ describe('typed questions', () => {
       for (const result of [r, null]) expect(answer(q, result).join(' ')).not.toMatch(/\b(is|are|looks) safe\b|safe to (send|pay)|not a scam/i);
     }
     expect(answer('What is the capital of France?', null).join(' ')).toMatch(/not a general assistant/);
+  });
+});
+
+describe('helplines by country', () => {
+  it('picks a list only for the UK, US and Canada', () => {
+    expect(['GB', 'US', 'CA', 'QA', 'DE', '', null].map(homeCountry)).toEqual(['United Kingdom', 'United States', 'Canada', null, null, null, null]);
   });
 });

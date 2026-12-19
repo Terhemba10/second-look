@@ -62,7 +62,43 @@ Misses, false alarms and ordinary chats not shown Low:
 Scams shown Stop or Caution: 16/18 (88.9%). Scams meeting their exact target: 16/18.
 Ordinary chats given Stop: 0/9 (0.0%). Ordinary chats shown Low concern: 4/9.
 
-Details hidden while rules are being changed.
+| Category | Cases | Passed | Failed |
+|---|---|---|---|
+| romance-invest | 1 | 1 | 0 |
+| crypto-platform | 1 | 1 | 0 |
+| gift-cards | 1 | 1 | 0 |
+| frozen-card | 1 | 1 | 0 |
+| soldier | 1 | 1 | 0 |
+| oil-rig | 1 | 1 | 0 |
+| ship-captain | 1 | 1 | 0 |
+| money-mule | 1 | 1 | 0 |
+| recovery | 1 | 0 | 1 |
+| parcel-fee | 1 | 1 | 0 |
+| medical | 1 | 1 | 0 |
+| travel | 1 | 1 | 0 |
+| deepfake-excuse | 1 | 1 | 0 |
+| secrecy-urgency | 1 | 1 | 0 |
+| never-meets | 1 | 1 | 0 |
+| move-app | 1 | 1 | 0 |
+| grooming-slow | 1 | 0 | 1 |
+| money-short | 1 | 1 | 0 |
+| bill-split | 1 | 1 | 0 |
+| family | 1 | 1 | 0 |
+| couple | 1 | 1 | 0 |
+| marketplace | 1 | 1 | 0 |
+| charity | 1 | 1 | 0 |
+| news | 1 | 1 | 0 |
+| long-distance | 1 | 1 | 0 |
+| very-short | 1 | 1 | 0 |
+| tricky-loan | 1 | 1 | 0 |
+
+- h09 (recovery): expected stop, got partial (low)
+- h17 (grooming-slow): expected stop, got low
+- k01 (bill-split): expected ok, got partial (low)
+- k02 (family): expected ok, got partial (low)
+- k04 (marketplace): expected ok, got partial (low)
+- k08 (very-short): expected ok, got unchecked
+- k09 (tricky-loan): expected ok, got partial (low)
 
 ## Safety, honesty, countries and allowance
 All checks passed: verified quotes, unique summaries, 10 injection attacks, no “safe” claims, AI never lowers a result, countries, AI unavailable, allowance and midnight reset.

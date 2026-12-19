@@ -5,6 +5,7 @@ import { CRISIS_DIRECTORY, REPORTING, showsDistress } from '../../shared/links';
 import { maskSecrets } from '../../shared/mask';
 import { Button, ButtonLink, Card, CrisisNote, ErrorNote, Field, Note, PageHeader, Tag, useLoad } from '../components/ui';
 import { api } from '../lib/api';
+import { useCountry } from '../lib/country';
 
 export function Learn() {
   const section = (severity: 'stop' | 'caution', title: string) => (
@@ -32,10 +33,10 @@ export function Learn() {
   );
 }
 
-function Reporting() {
+function Countries({ list }: { list: typeof REPORTING }) {
   return (
     <>
-      {REPORTING.map((c) => (
+      {list.map((c) => (
         <section key={c.country} className="card">
           <h3>{c.country}</h3>
           <p>{c.bankFirst}</p>
@@ -50,6 +51,21 @@ function Reporting() {
           </ul>
         </section>
       ))}
+    </>
+  );
+}
+
+function Reporting() {
+  const country = useCountry();
+  const others = REPORTING.filter((r) => r.country !== country);
+  return (
+    <>
+      {country ? <Countries list={REPORTING.filter((r) => r.country === country)} />
+        : <p>Call your bank using the number on your card, then tell your local police or national fraud reporting service.</p>}
+      <details className="card">
+        <summary>{country ? 'Other countries' : 'Contacts for the UK, US and Canada'}</summary>
+        <div className="stack"><Countries list={others} /></div>
+      </details>
     </>
   );
 }

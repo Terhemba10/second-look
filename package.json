@@ -15,7 +15,11 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "icons": "node scripts/make-icons.mjs",
-    "campaign": "tsx tests/campaign/run.ts"
+    "campaign": "tsx tests/campaign/run.ts",
+    "campaign:shots": "node tests/campaign/shots.mjs",
+    "campaign:ocr": "node tests/campaign/ocr.mjs",
+    "campaign:score": "tsx tests/campaign/score.ts",
+    "campaign:ui": "node tests/campaign/ui.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",
