@@ -166,10 +166,16 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
     unknowns: (out?.unknowns ?? []).map((u) => cleanAi(u, 160)).filter((u) => u.length > 8).slice(0, 3),
   };
 
+  // Never let a rating that rests on the answers look as if the screenshot or chat produced it.
+  const quoted = levelFor(flags);
+  const fromAnswers = level === 'caution' || level === 'stop'
+    ? !flags.length ? 'all' as const : quoted !== level ? 'strongest' as const : undefined
+    : undefined;
+
   const sentPictures = images.length > 0 && usedAI;
   const wanted = level === 'partial' || level === 'unchecked';
   return {
-    level, soFar: level === 'partial' ? merged : undefined, partialWhy, confidence, flags, general, story, notes, usedAI,
+    level, soFar: level === 'partial' ? merged : undefined, partialWhy, fromAnswers, confidence, flags, general, story, notes, usedAI,
     how: {
       read: sentPictures ? 'gemini' : clean.fromPictures || input.images?.length ? (clean.chatText.trim() ? 'device' : 'failed') : typed.length ? 'typed' : 'none',
       rules: flags.length,

@@ -5,8 +5,9 @@ import { nextSteps, questions, whyCommon } from '../../shared/advice';
 import { CORE_RULE } from '../../shared/flags';
 import { howSteps } from '../../shared/how';
 import { FACE_SWAP_WARNING, REAL_WORLD_TESTS, showsDistress } from '../../shared/links';
-import type { About, CheckInput, CheckResult, FlagHit, Funding, How, ResearchItem } from '../../shared/types';
-import { AiConsent } from './AiConsent';
+import type { About, CheckInput, CheckResult, FlagHit, Funding, How } from '../../shared/types';
+import { AboutThem } from './AboutThem';
+import { AiSecondLook } from './AiSecondLook';
 import { SharePanel } from './SharePanel';
 import { Button, ButtonLink, Card, Choice, CrisisNote, ErrorNote, Field, Note, Pill, StatusBanner, Tag, Timeline } from './ui';
 import { maskSecrets } from '../../shared/mask';
@@ -43,7 +44,7 @@ const Reason = ({ flag }: { flag: FlagHit }) => (
   </li>
 );
 
-export function HowCard({ how }: { how: Pick<How, 'read' | 'rules' | 'ai' | 'left' | 'limit'> }) {
+export function HowCard({ how }: { how: Pick<How, 'read' | 'rules' | 'ai'> }) {
   return (
     <section className="card" aria-labelledby="how">
       <h2 id="how">How this was checked</h2>
@@ -55,7 +56,6 @@ export function HowCard({ how }: { how: Pick<How, 'read' | 'rules' | 'ai' | 'lef
           </li>
         ))}
       </ol>
-      {how.limit !== undefined && <p><strong>AI checks left today: {how.left} of {how.limit}</strong></p>}
     </section>
   );
 }
@@ -111,69 +111,6 @@ function ReadBack({ input, result }: { input: CheckInput; result: CheckResult })
   );
 }
 
-/** Lets someone who skipped the AI box (for example on a sample case) run it afterwards. */
-function AiAgain({ input, result }: { input: CheckInput; result: CheckResult }) {
-  const { setResult, setDraft } = useApp();
-  const [agree, setAgree] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  return (
-    <section className="stack" aria-label="AI check">
-      <AiConsent status={result.ai} checked={agree} onChange={setAgree} />
-      {result.ai?.state === 'ready' && (
-        <Button variant="secondary" disabled={!agree || busy} onClick={async () => {
-          setBusy(true); setError('');
-          try {
-            setResult(await api.check({ ...input, aiConsent: true }));
-            setDraft((d) => ({ ...d, aiConsent: true }));
-          } catch (e) { setError((e as Error).message); }
-          setBusy(false);
-        }}>{busy ? 'Checking…' : 'Run the AI check too'}</Button>
-      )}
-      <ErrorNote message={error} />
-    </section>
-  );
-}
-
-function Research({ input }: { input: CheckInput }) {
-  const [items, setItems] = useState<ResearchItem[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const has = Object.entries(input.about).some(([k, v]) => k !== 'name' && v);
-  const labels = { warning: 'Found a warning sign', nothing: 'Found nothing', unchecked: 'Could not check' };
-
-  return (
-    <div className="stack">
-      {!has ? <p>Under “Add a few details” you can give a phone number, email, website, wallet or username, and I will look for scam signals.</p> : (
-        <>
-          <p>I only look for scam warning signs. I do not look for where anyone lives or works.</p>
-          <Button variant="secondary" disabled={busy} onClick={async () => {
-            setBusy(true); setError('');
-            try { setItems((await api.research(input.about)).items); } catch (e) { setError((e as Error).message); }
-            setBusy(false);
-          }}>{busy ? 'Checking…' : 'Check these details'}</Button>
-          <ErrorNote message={error} />
-          <div aria-live="polite">
-            {items && (
-              <ul className="stack plain">
-                {items.map((i) => (
-                  <li key={i.subject} className="stack-sm">
-                    <Tag tone={i.label}>{labels[i.label]}</Tag>
-                    <h3>{i.subject}</h3>
-                    <p>{i.detail}</p>
-                    <ul>{i.links.map((l) => <li key={l.url}><a href={l.url} target="_blank" rel="noreferrer">{l.title}</a></li>)}</ul>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {items && <p className="small muted">“Found nothing” does not mean someone is who they say they are.</p>}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
 function BankHelper({ input }: { input: CheckInput }) {
   const met = input.facts.metInPerson === 'yes';
   const qa = [
@@ -219,13 +156,15 @@ function Pause() {
 }
 
 const ABOUT: [keyof About & string, string][] = [
-  ['name', 'Name they use'], ['username', 'Profile link or username'], ['phone', 'Their phone number'], ['email', 'Their email address'],
+  ['name', 'Name they use'], ['username', 'Profile link or username'], ['location', 'Where they say they are'], ['job', 'What they say they do'],
+  ['howMet', 'How you met'], ['askedFor', 'What they asked you for'], ['phone', 'Their phone number'], ['email', 'Their email address'],
   ['website', 'A website they sent you'], ['wallet', 'A crypto wallet address'], ['business', 'A company or organisation they mention'],
 ];
 const PLATFORMS = ['Facebook', 'Instagram', 'WhatsApp', 'Dating app', 'X', 'Telegram', 'Text message', 'Other'];
+const RANK = { unchecked: 0, partial: 1, low: 1, caution: 2, stop: 3 };
 
-/** Optional questions. Answering them can add warnings, never remove them. */
-function Details({ input, result }: { input: CheckInput; result: CheckResult }) {
+/** Their details, added or changed after the result. Answering can add warnings, never remove them. */
+function Details({ input, result, done }: { input: CheckInput; result: CheckResult; done: () => void }) {
   const { setResult, setDraft } = useApp();
   const [form, setForm] = useState(input);
   const [busy, setBusy] = useState(false);
@@ -239,18 +178,41 @@ function Details({ input, result }: { input: CheckInput; result: CheckResult }) 
     </fieldset>
   );
 
+  async function save() {
+    setBusy(true); setError('');
+    const about = { ...form.about, business: form.about.business && maskSecrets(form.about.business).text };
+    const next: CheckInput = { ...form, about, chatText: chatFrom(input, result), images: [], readText: '', askAI: false };
+    try {
+      let found = await api.check(next);
+      // Keep what the AI found earlier: adding details must never lower a result.
+      if (result.usedAI && !found.usedAI) {
+        const general = [...result.general, ...found.general.filter((g) => ![...result.flags, ...result.general].some((f) => f.id === g.id))];
+        found = { ...result, general, ai: found.ai, level: RANK[found.level] > RANK[result.level] ? found.level : result.level, fromAnswers: found.fromAnswers ?? result.fromAnswers };
+      }
+      setResult(found);
+      // The screenshots stay on this device, ready for another check.
+      setDraft({ ...next, images: input.images });
+      done();
+    } catch (e) { setError((e as Error).message); }
+    setBusy(false);
+  }
+
   return (
-    <details className="card">
-      <summary>Add a few details (optional)</summary>
-      {radios('met', 'Have you met them in person?', [['yes', 'Yes, face to face'], ['no', 'No, not yet']], form.facts.metInPerson, (v) => set({ facts: { ...form.facts, metInPerson: v as 'yes' } }))}
-      {radios('talking', 'How long have you been talking?', [['days', 'A few days'], ['weeks', 'A few weeks'], ['months', 'A few months'], ['year', 'A year or more']], form.facts.talkingFor, (v) => set({ facts: { ...form.facts, talkingFor: v as 'days' } }))}
-      {radios('moved', 'Did the chat move to another app early on?', [['yes', 'Yes'], ['no', 'No'], ['unsure', 'I’m not sure']], form.facts.movedApps, (v) => set({ facts: { ...form.facts, movedApps: v as 'yes' } }))}
+    <div className="stack">
+      {ABOUT.map(([key, label]) => (
+        <Field key={key} id={key} label={label}>
+          <input id={key} type="text" autoComplete="off" maxLength={key === 'name' ? 60 : key === 'askedFor' ? 300 : 120} value={(form.about[key] as string) ?? ''} onChange={(e) => set({ about: { ...form.about, [key]: e.target.value } })} />
+        </Field>
+      ))}
       <Field id="platform" label="Where did you meet them?">
         <select id="platform" value={form.platform ?? ''} onChange={(e) => set({ platform: e.target.value || undefined })}>
           <option value="">Not saying</option>
           {PLATFORMS.map((p) => <option key={p}>{p}</option>)}
         </select>
       </Field>
+      {radios('met', 'Have you met them in person?', [['yes', 'Yes, face to face'], ['no', 'No, not yet']], form.facts.metInPerson, (v) => set({ facts: { ...form.facts, metInPerson: v as 'yes' } }))}
+      {radios('talking', 'How long have you been talking?', [['days', 'A few days'], ['weeks', 'A few weeks'], ['months', 'A few months'], ['year', 'A year or more']], form.facts.talkingFor, (v) => set({ facts: { ...form.facts, talkingFor: v as 'days' } }))}
+      {radios('moved', 'Did the chat move to another app early on?', [['yes', 'Yes'], ['no', 'No'], ['unsure', 'I’m not sure']], form.facts.movedApps, (v) => set({ facts: { ...form.facts, movedApps: v as 'yes' } }))}
       <fieldset className="stack-sm">
         <legend><strong>What are they asking for?</strong></legend>
         <div className="choices">{ASK_FLAGS.map((f) => <Choice key={f.id} type="checkbox" name="asks" checked={form.asks.includes(f.id)} onChange={(on) => set({ asks: toggle(form.asks, f.id, on) })}>{f.ask}</Choice>)}</div>
@@ -259,25 +221,9 @@ function Details({ input, result }: { input: CheckInput; result: CheckResult }) 
         <legend><strong>Where would the money come from?</strong></legend>
         <div className="choices two">{(Object.entries(FUNDING_LABEL) as [Funding, string][]).map(([v, label]) => <Choice key={v} type="checkbox" name="funding" checked={form.funding.includes(v)} onChange={(on) => set({ funding: toggle(form.funding, v, on) })}>{label}</Choice>)}</div>
       </fieldset>
-      <p className="muted">What you know about them, if anything:</p>
-      <Choice type="checkbox" name="hasPhoto" checked={!!form.about.hasPhoto} onChange={(hasPhoto) => set({ about: { ...form.about, hasPhoto } })}>I have their profile photo</Choice>
-      {ABOUT.map(([key, label]) => (
-        <Field key={key} id={key} label={label}>
-          <input id={key} type="text" autoComplete="off" maxLength={key === 'name' ? 60 : 120} value={(form.about[key] as string) ?? ''} onChange={(e) => set({ about: { ...form.about, [key]: e.target.value } })} />
-        </Field>
-      ))}
-      <Button variant="secondary" disabled={busy} onClick={async () => {
-        setBusy(true); setError('');
-        const about = { ...form.about, business: form.about.business && maskSecrets(form.about.business).text };
-        const next: CheckInput = { ...form, about, chatText: chatFrom(input, result), images: [], readText: '', askAI: false };
-        try {
-          setResult(await api.check(next));
-          setDraft({ ...next, images: input.images });
-        } catch (e) { setError((e as Error).message); }
-        setBusy(false);
-      }}>{busy ? 'Checking…' : 'Check again with these details'}</Button>
+      <Button disabled={busy} onClick={save}>{busy ? 'Checking…' : 'Check again with these details'}</Button>
       <ErrorNote message={error} />
-    </details>
+    </div>
   );
 }
 
@@ -300,13 +246,20 @@ export function ResultCard({ result, input, past, onAnother }: { result: CheckRe
   const payments = input.payments ?? [];
   const caseData = caseFrom(input, result, keepChat);
   const incomplete = result.level === 'partial' || result.level === 'unchecked';
+  const answered = result.general.filter((f) => f.from.includes('you') || f.from.includes('payments'));
+  const combined = result.general.filter((f) => !answered.includes(f));
+  const aiReady = !past && result.ai?.state === 'ready';
   const nextStep = !incomplete ? ''
     : result.reason === 'used_up' ? 'Try again tomorrow.'
-    : result.reason === 'not_agreed' ? 'For a fuller check, tick the AI box further down.'
+    : aiReady ? 'Ask the AI for a second look, using the button below.'
     : result.reason === 'unavailable' ? 'Try again a little later.'
     : result.how.read === 'failed' || !result.messages.length ? 'Paste the words of the chat for a fuller check.'
     : 'Paste more of the chat for a fuller check.';
   const why = result.level === 'unchecked' ? '' : whyCommon(all);
+  const fromAnswers = !result.fromAnswers ? ''
+    : result.fromAnswers === 'strongest' ? 'The strongest warning here comes from the answers you gave, not from the words of the chat.'
+    : result.how.read === 'failed' || !result.messages.length ? 'This rating comes only from your answers. I did not read any words from a screenshot or chat.'
+    : 'This rating comes only from your answers. My checks found no warning signs in the words I read.';
   const download = async () => {
     try { await (await import('../lib/pdf')).downloadReport(caseData); setError(''); } catch { setError('I could not make the PDF. Please try again.'); }
   };
@@ -314,15 +267,11 @@ export function ResultCard({ result, input, past, onAnother }: { result: CheckRe
   return (
     <article className="result stack-lg" aria-label="Your result">
       <div className="stack">
-        <StatusBanner level={result.level} heading="h2" />
+        <StatusBanner level={result.level} heading="h2" sub={fromAnswers || undefined} />
         {distress && <CrisisNote />}
-        <section className="card" aria-labelledby="understood">
-          <h2 id="understood">What I understood</h2>
-          <p>{story.summary}</p>
-        </section>
         {incomplete && (
           <Note warn>
-            {result.soFar && <p><strong>So far: {result.soFar === 'low' ? 'no common warning signs' : 'some things worth checking'}.</strong> I am {result.confidence === 'low' ? 'not at all sure' : 'only partly sure'}, because {result.confidence === 'low' ? 'there is very little to go on' : 'the story is not clear to my rules'}.</p>}
+            {result.partialWhy ? <p><strong>{result.partialWhy}</strong></p> : result.soFar && <p><strong>So far: {result.soFar === 'low' ? 'no common warning signs' : 'some things worth checking'}.</strong> I am {result.confidence === 'low' ? 'not at all sure' : 'only partly sure'}, because {result.confidence === 'low' ? 'there is very little to go on' : 'the story is not clear to my rules'}.</p>}
             {result.fallbackReason && <p>The extra AI check did not run: {result.fallbackReason}.</p>}
             <p><strong>Next: </strong>{nextStep}</p>
           </Note>
@@ -334,9 +283,11 @@ export function ResultCard({ result, input, past, onAnother }: { result: CheckRe
 
       {result.level !== 'unchecked' && (
         <section className="stack" aria-labelledby="why">
-          <h2 id="why">{top.length || result.general.length ? 'What I noticed' : 'What I looked for'}</h2>
+          <h2 id="why">{top.length ? 'What I noticed' : 'What I looked for'}</h2>
           {top.length ? <ul className="stack plain">{top.map((f) => <Reason key={f.id} flag={f} />)}</ul>
-            : <p>{result.general.length ? 'I found no warning words in the chat itself. See “Things to keep in mind”.' : 'Requests for gift cards, crypto, secret or urgent payments, frozen-card stories and other common patterns. None showed up.'}</p>}
+            : <p>{result.messages.length
+              ? 'I looked for requests for gift cards, crypto, secret or urgent payments, frozen-card stories and other common patterns. I found none of them in the words I read.'
+              : 'I had no words from a screenshot or chat to look through.'}</p>}
           {rest.length > 0 && (
             <details>
               <summary>Show {rest.length} more warning {rest.length === 1 ? 'sign' : 'signs'}</summary>
@@ -345,6 +296,13 @@ export function ResultCard({ result, input, past, onAnother }: { result: CheckRe
           )}
         </section>
       )}
+
+      {!past && !result.usedAI && <AiSecondLook input={input} result={result} />}
+
+      <section className="card" aria-labelledby="understood">
+        <h2 id="understood">What I understood</h2>
+        <p>{story.summary}</p>
+      </section>
 
       {story.timeline.length > 0 && (
         <section className="stack" aria-labelledby="timeline">
@@ -355,11 +313,20 @@ export function ResultCard({ result, input, past, onAnother }: { result: CheckRe
         </section>
       )}
 
-      {(result.general.length > 0 || story.reassuring.length > 0 || story.unknowns.length > 0) && (
+      {answered.length > 0 && (
+        <section className="stack-sm" aria-labelledby="answers">
+          <h2 id="answers">From the answers you gave</h2>
+          <ul>{answered.map((f) => <li key={f.id}><strong>{f.title}.</strong> {f.explain}</li>)}</ul>
+        </section>
+      )}
+
+      {!past && <AboutThem result={result} input={input} form={(close) => <Details input={input} result={result} done={close} />} />}
+
+      {(combined.length > 0 || story.reassuring.length > 0 || story.unknowns.length > 0) && (
         <section className="stack-sm" aria-labelledby="mind">
           <h2 id="mind">Things to keep in mind</h2>
           <ul>
-            {result.general.map((f) => <li key={f.id}><strong>{f.title}.</strong> {f.explain}{f.from.includes('you') && ' (From your answers.)'}</li>)}
+            {combined.map((f) => <li key={f.id}><strong>{f.title}.</strong> {f.explain}</li>)}
             {story.unknowns.map((u) => <li key={u}>Not shown in the chat: {u}</li>)}
             {story.reassuring.map((r) => <li key={r.quote}>{r.point} (“{r.quote}”) This does not prove who they are.</li>)}
           </ul>
@@ -402,13 +369,7 @@ export function ResultCard({ result, input, past, onAnother }: { result: CheckRe
 
       {!past && (
         <div className="stack">
-          {result.reason === 'not_agreed' && <AiAgain input={input} result={result} />}
           <ReadBack input={input} result={result} />
-          <Details input={input} result={result} />
-          <details className="card">
-            <summary>Check their details</summary>
-            <Research input={input} />
-          </details>
           <BankHelper input={input} />
           <details className="card">
             <summary>Save to My cases, to log payments</summary>

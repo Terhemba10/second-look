@@ -337,3 +337,12 @@ figure { margin: 0; }
   .avatar:empty, .guide.wide .avatar { display: none; }
   .chips .btn { flex: 1 1 100%; }
 }
+
+/* ---------- what you told me ---------- */
+.told { display: grid; gap: 0.25rem; margin: 0; }
+.told div { display: flex; flex-wrap: wrap; gap: 0 var(--s1); }
+.told dt { font-weight: 700; }
+.told dd { margin: 0; overflow-wrap: anywhere; }
+.self-links { list-style: none; padding: 0; margin: 0; }
+.self-links a { display: flex; align-items: center; min-height: var(--control); overflow-wrap: anywhere; }
+

@@ -117,6 +117,8 @@ export interface CheckResult {
   soFar?: Level;
   /** Why this is not called low concern. */
   partialWhy?: string;
+  /** A Caution or Stop that rests on the user's answers: all of it, or its strongest part. */
+  fromAnswers?: 'all' | 'strongest';
   confidence: Confidence;
   reason?: Blocked;
   flags: FlagHit[]; // most important first; every one has a quote from the chat
@@ -134,14 +136,6 @@ export interface CheckResult {
   masked: string[];
   /** Chat lines, masked, so the screen can highlight them. Never stored unless the user saves. */
   messages: Message[];
-}
-
-export type ResearchLabel = 'warning' | 'nothing' | 'unchecked';
-export interface ResearchItem {
-  subject: string;
-  label: ResearchLabel;
-  detail: string;
-  links: { title: string; url: string }[];
 }
 
 export interface AiStatus {

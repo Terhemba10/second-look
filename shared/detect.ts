@@ -1,4 +1,5 @@
 // Rule-based red-flag checker. Deterministic, so instructions hidden in a chat cannot change it.
+import { ASKED_WORDS } from './about.js';
 import { FLAGS, FLAG_BY_ID } from './flags.js';
 import { analysePayments, RISKY_FUNDING } from './payments.js';
 import type { CheckInput, Confidence, FlagHit, Level, Message } from './types.js';
@@ -150,6 +151,8 @@ export function applyContext(input: CheckInput, bag: FlagBag) {
   const met = input.facts.metInPerson === 'yes';
 
   for (const id of input.asks) if (FLAG_BY_ID.get(id)?.ask) bag.add(id, 'you');
+  const asked0 = input.about.askedFor ?? '';
+  if (asked0 && !NEGATION.test(asked0)) for (const [id, re] of ASKED_WORDS) if (re.test(asked0)) bag.add(id, 'you');
   if (input.funding.some((f) => RISKY_FUNDING.includes(f))) bag.add('borrow', 'you');
   if (input.facts.movedApps === 'yes' && !met) bag.add('moved_app', 'you');
 

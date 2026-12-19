@@ -5,7 +5,7 @@ const READ: Record<How['read'], string> = {
   gemini: 'Read by Google Gemini', device: 'Read on your device', typed: 'Typed text, no reading needed', failed: 'Could not read', none: 'No conversation was added',
 };
 const AI: Record<How['ai'], string> = {
-  ran: 'Ran', not_needed: 'Not needed: the rules were already clear', too_little: 'Not used: there was too little to read', not_ticked: 'Not used: you did not tick the box',
+  ran: 'Ran', not_needed: 'Not needed: the rules were already clear', too_little: 'Not used: there was too little to read', not_ticked: 'Not used: you chose not to send it',
   region: 'Not used: not available in your country (UK, EU, Switzerland)', used_up: 'Not used: you have used today’s AI checks',
   busy: 'Not used: AI is temporarily busy, try again later', unavailable: 'Not used: AI is temporarily unavailable',
 };

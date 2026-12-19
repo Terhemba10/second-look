@@ -138,7 +138,7 @@ describe('screenshots', () => {
     const r = await check(shot({ imageConsent: false }));
     expect(analyzer).not.toHaveBeenCalled();
     expect(r).toMatchObject({ level: 'stop', how: { read: 'device', ai: 'not_ticked', left: 3 } });
-    expect(status(r)[2]).toBe('Not used: you did not tick the box');
+    expect(status(r)[2]).toBe('Not used: you chose not to send it');
   });
 
   it.each([

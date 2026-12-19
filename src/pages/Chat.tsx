@@ -296,7 +296,7 @@ export function Chat() {
           <>
             <Guide><p role="status">{pictures ? (chat.busy.agree ? 'Reading your screenshot…' : 'Your screenshot was read on your device.') : 'Your words are ready.'}</p></Guide>
             <Guide><p role="status">Running our scam-pattern checks…</p></Guide>
-            <Guide><p role="status">{chat.busy.agree ? 'Asking the AI for a second look…' : 'Not asking the AI.'} This can take up to a minute.</p></Guide>
+            <Guide><p role="status">{chat.busy.agree ? 'Asking the AI for a second look. This can take up to a minute, please stay on this page.' : whyNot || 'Using my own rules only, as nothing has been sent to the AI.'}</p></Guide>
           </>
         )}
         {chat.error && !chat.busy && (
@@ -334,7 +334,7 @@ export function Chat() {
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia?.('(pointer: fine)').matches) send(e); }} />
           <button type="submit" className="round send" aria-label="Send" disabled={!text.trim() || !!chat.busy || reading}><ArrowUp size={26} aria-hidden="true" /></button>
         </form>
-        <p className="pills">{ai && <span className="tag">AI checks left: {ai.left} of {ai.limit}</span>}<span className="tag">Advice only</span></p>
+        <p className="pills"><span className="tag">Advice only</span></p>
       </div>
     </div>
   );

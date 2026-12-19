@@ -55,7 +55,7 @@ export const Pill = ({ level }: { level: Verdict }) => <Tag tone={level}>{LEVEL_
 
 const LEVEL_ICON: Record<Verdict, LucideIcon> = { stop: OctagonAlert, caution: TriangleAlert, low: Info, partial: CircleDashed, unchecked: CircleHelp };
 
-export function StatusBanner({ level, heading: Heading = 'h1' }: { level: Verdict; heading?: 'h1' | 'h2' }) {
+export function StatusBanner({ level, heading: Heading = 'h1', sub }: { level: Verdict; heading?: 'h1' | 'h2'; sub?: string }) {
   const Icon = LEVEL_ICON[level];
   const text = LEVEL_TEXT[level];
   return (
@@ -64,7 +64,7 @@ export function StatusBanner({ level, heading: Heading = 'h1' }: { level: Verdic
       <div className="stack-sm">
         <p className="level">{text.label}</p>
         <Heading>{text.headline}</Heading>
-        <p>{text.sub}</p>
+        <p>{sub ?? text.sub}</p>
       </div>
     </div>
   );

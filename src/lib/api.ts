@@ -1,5 +1,5 @@
 import type { CaseData, SavedCase, Person } from './types';
-import type { About, CheckInput, CheckResult, ResearchItem, Verdict, AiStatus } from '../../shared/types';
+import type { CheckInput, CheckResult, Verdict, AiStatus } from '../../shared/types';
 
 async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   let res: Response;
@@ -23,7 +23,6 @@ export interface ShareBody { personName?: string; level: Verdict; flags: { id: s
 export const api = {
   status: () => request<{ country?: string | null; ai: AiStatus; email: boolean; saving: boolean }>('/status'),
   check: (input: CheckInput) => request<CheckResult>('/check', 'POST', input),
-  research: (about: About) => request<{ items: ResearchItem[] }>('/research', 'POST', { about }),
   me: () => request<{ email: string | null }>('/me'),
   requestCode: (email: string) => request<{ sent: boolean }>('/auth/request', 'POST', { email }),
   verify: (email: string, code: string) => request<{ email: string }>('/auth/verify', 'POST', { email, code }),

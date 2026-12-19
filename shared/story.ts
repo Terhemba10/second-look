@@ -2,7 +2,7 @@
 import { norm } from './evidence.js';
 import type { FlagHit, Message, TimelineStep } from './types.js';
 
-const CLAIMS: [string, RegExp, string][] = [
+export const CLAIMS: [string, RegExp, string][] = [
   ['soldier', /\b(soldier|army|military|deployed|peace ?keeping|my unit|army base)\b/i, 'is a soldier or on a mission abroad'],
   ['recovery', /\b(recovery (agent|team|firm|service)|traced (the|your) (money|funds)|(recover|get back) (the|your) (lost )?(money|funds))\b/i, 'can get lost money back'],
   ['trader', /\b(trading (platform|app|account)|crypto|bitcoin|usdt|forex|invest(ment|ing)?)\b/i, 'can make money by trading or investing'],
@@ -12,7 +12,7 @@ const CLAIMS: [string, RegExp, string][] = [
   ['widow', /\bwidow(er|ed)?\b/i, 'has lost a partner'],
 ];
 
-const EVENT: Record<string, string> = {
+export const EVENT: Record<string, string> = {
   gift_cards: 'asks you to buy gift cards', money_request: 'asks you for money', card_frozen: 'says their card or account is frozen',
   cant_access_card: 'says they cannot reach their own money', crypto: 'turns to crypto or trading', invest_pivot: 'offers to get you investing', recovery: 'offers to recover lost money',
   release_fee: 'asks for a fee to release something', travel: 'asks for money to travel to you', tickets: 'asks you to pay for tickets',
