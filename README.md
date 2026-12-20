@@ -48,6 +48,8 @@ Reported figures understate reality because most victims never report. How each 
 3. **Screenshot first.** Every screenshot is read on your device (Tesseract.js, English) and checked by the rules. If you say yes, Google Gemini also reads the pictures and analyses the chat (needs a key, a visitor outside the EEA, UK and Switzerland, and checks left today). Without a yes, pictures never leave the device. Every result shows how it was checked.
 4. The AI can only **add** flags from a fixed list, each with a quote that is checked against the chat. It cannot remove a flag or lower the level. The summary and the “why this matters” texts are our own, not the AI's. A line the AI reads in a screenshot that the device did not read is left out of the check and listed separately; if the device read nothing, the AI's reading is shown as unverified. The AI's suggested questions are filtered.
 5. If the AI is off, fails or is used up, the rules give the result and the screen says so.
+6. The AI's first reply is a draft. Our code checks its quotes, warning types, and the names, amounts, dates and promises it mentions; if something fails, the AI is asked once to correct only those items, and what is still wrong is set aside.
+7. When something was caught, the result shows it under “Checked and corrected”. The demo example (`/?sample=fixloop`) shows this with a scripted first draft and needs no key.
 
 More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

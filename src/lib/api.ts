@@ -23,6 +23,7 @@ export interface ShareBody { personName?: string; level: Verdict; flags: { id: s
 export const api = {
   status: () => request<{ country?: string | null; ai: AiStatus; email: boolean; saving: boolean }>('/status'),
   check: (input: CheckInput) => request<CheckResult>('/check', 'POST', input),
+  demo: () => request<CheckResult>('/demo/fixloop', 'POST', {}),
   me: () => request<{ email: string | null }>('/me'),
   requestCode: (email: string) => request<{ sent: boolean }>('/auth/request', 'POST', { email }),
   verify: (email: string, code: string) => request<{ email: string }>('/auth/verify', 'POST', { email, code }),

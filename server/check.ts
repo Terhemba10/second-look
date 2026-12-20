@@ -1,12 +1,22 @@
 import { dayLabel, parseChat } from '../shared/chat.js';
 import { applyContext, confidenceFor, FlagBag, judgeable, levelFor, needsMoreThanRules, runRules, scanMessages } from '../shared/detect.js';
 import { maskSecrets } from '../shared/mask.js';
-import type { Blocked, CheckInput, CheckResult, FlagHit, Message, TranscriptLine } from '../shared/types.js';
+import type { Blocked, Caught, CheckInput, CheckResult, FlagHit, How, Message, TranscriptLine } from '../shared/types.js';
 import type { z } from 'zod';
 import { questions, whyHere } from '../shared/advice.js';
 import { cleanAi, findQuote, norm, readByDevice } from '../shared/evidence.js';
 import { amounts, buildStory, claimsIn } from '../shared/story.js';
-import { AnalysisSchema, type Analyzer, stripIdentifiers } from './ai.js';
+import { AnalysisSchema, type AiInput, type Analyzer, stripIdentifiers } from './ai.js';
+import { type Context, type Draft, merge, verify } from './verify.js';
+
+export interface Fix {
+  /** Whether there is room for the correction call (it counts towards the day's total for everyone). */
+  mayCorrect?: () => Promise<boolean>;
+  timeoutMs?: number;
+}
+
+/** The function is cut off at 60 seconds, so both calls have to fit inside this. */
+const BUDGET_MS = 55_000;
 
 /** Masks every free-text field. Returns a copy that is safe to store or send onwards. */
 export function maskInput(input: CheckInput) {
@@ -77,7 +87,8 @@ function ground(flags: FlagHit[], messages: Message[], theirName: string) {
  * lower the level, or put its own words on screen. That is the main defence against a chat that
  * contains instructions aimed at the AI.
  */
-export async function runCheck(input: CheckInput, analyzer: Analyzer | null, reason?: { code: Blocked; text: string }): Promise<CheckResult> {
+export async function runCheck(input: CheckInput, analyzer: Analyzer | null, reason?: { code: Blocked; text: string }, fix: Fix = {}): Promise<CheckResult> {
+  const started = Date.now();
   const { clean, found } = maskInput(input);
   const notes: string[] = [];
   const met = clean.facts.metInPerson === 'yes';
@@ -85,18 +96,60 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
   const typed: Message[] = parseChat(clean.chatText, clean.about.name);
   const names = [clean.about.name ?? '', ...typed.filter((x) => x.from !== 'me').map((x) => x.name ?? '')].filter((n) => n && !/^them$/i.test(n));
 
+  /** The checker, then at most one correction call, then the checker's merge. */
+  async function checkDraft(draft: Draft, first: AiInput) {
+    const name = clean.about.name?.trim() || names[0] || (images.length ? maskSecrets(draft.other_name).text.slice(0, 40) : '');
+    const device = images.length ? clean.chatText.trim() : '';
+    const lines = images.length ? draft.transcript.map((t) => ({ from: t.speaker, text: maskSecrets(t.text).text })) : [];
+    const heard = [...lines.filter((l) => !device || readByDevice(l.text, device)), ...typed];
+    const theirs = heard.filter((x) => x.from !== 'me').map((x) => x.text);
+    const context: Context = {
+      quotable: [...theirs, ...theirs.map((t) => stripIdentifiers(t, names))],
+      said: `${clean.chatText} ${heard.map((x) => x.text).join(' ')} ${typed.map((x) => `${x.day ?? ''} ${x.name ?? ''}`).join(' ')} ${draft.transcript.map((t) => t.day).join(' ')} ${name}`,
+      device: device || undefined,
+      name,
+    };
+    const problems = verify(draft, context);
+    if (!problems.length) return { draft, caught: undefined, correction: 'not_needed' as const };
+
+    let fixed: Draft | null = null;
+    let step: How['correction'] = 'skipped';
+    const timeoutMs = fix.timeoutMs ?? Math.min(20_000, BUDGET_MS - (Date.now() - started));
+    if (timeoutMs > 0 && (fix.timeoutMs !== undefined || timeoutMs >= 5_000) && (await fix.mayCorrect?.() ?? true)) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const reply = await Promise.race([
+          analyzer!({ ...first, correct: { draft, problems: problems.map((p) => ({ item: `${p.part}[${p.index}]`, reason: p.kind === 'fact' ? 'it mentions something that is not in the chat' : p.reason })), timeoutMs } }),
+          new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('The AI took too long to answer')), timeoutMs); }),
+        ]);
+        fixed = AnalysisSchema.parse(reply);
+        step = 'ran';
+      } catch {
+        step = 'failed'; // the first reply is used, with the failing items dropped
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    return { ...merge(draft, fixed, problems, context), correction: step };
+  }
+
   let out: z.output<typeof AnalysisSchema> | undefined;
   let fallbackReason: string | undefined;
+  let request: AiInput | undefined;
   if (analyzer && assess(input).needsAI) {
     try {
       const sent = typed.map((x) => ({ from: x.from, text: stripIdentifiers(x.text, names) }));
-      out = AnalysisSchema.parse(await analyzer({ input: { ...clean, images }, messages: sent }));
+      request = { input: { ...clean, images }, messages: sent };
+      out = AnalysisSchema.parse(await analyzer(request));
     } catch (err) {
       // Only our own short messages reach the screen, never a parser or library error.
       fallbackReason = err instanceof Error && err.message.startsWith("The AI") ? err.message : 'The AI check failed';
     }
   }
   const usedAI = !!out;
+  let checked: Caught[] | undefined;
+  let correction: How['correction'];
+  if (out && request) ({ draft: out, caught: checked, correction } = await checkDraft(out, request));
 
   const theirName = clean.about.name?.trim() || (images.length ? maskSecrets(out?.other_name ?? '').text.slice(0, 40) : '') || names[0] || '';
   const transcript: TranscriptLine[] = images.length && out
@@ -204,7 +257,9 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
       read: sentPictures ? 'gemini' : clean.fromPictures || input.images?.length ? (clean.chatText.trim() ? 'device' : 'failed') : typed.length ? 'typed' : 'none',
       rules: flags.length,
       ai: usedAI ? 'ran' : reason ? 'unavailable' : fallbackReason ? 'busy' : level === 'unchecked' ? 'too_little' : 'not_needed',
+      correction,
     },
+    checked: checked?.length ? checked : undefined,
     transcript: kept.length ? kept : undefined,
     aiOnly: aiOnly.length ? aiOnly : undefined,
     unverified: unverified || undefined,

@@ -96,12 +96,18 @@ export interface FlagHit {
 
 export interface TimelineStep { when: string; what: string; quote: string }
 export interface TranscriptLine { speaker: 'me' | 'them' | 'unknown'; text: string; time: string }
+/** Something the checker found in the AI's first reply. */
+export interface Caught { claim: string; why: string; outcome: 'fixed' | 'set_aside' }
 export interface How {
   read: 'gemini' | 'device' | 'typed' | 'failed' | 'none';
   rules: number;
   ai: 'ran' | 'not_needed' | 'too_little' | 'not_ticked' | 'region' | 'used_up' | 'busy' | 'unavailable';
   left?: number;
   limit?: number;
+  /** Whether the one correction step ran: set whenever the AI ran. */
+  correction?: 'ran' | 'not_needed' | 'skipped' | 'failed';
+  /** The scripted example: no model was called. */
+  demo?: boolean;
 }
 export interface Story {
   summary: string;
@@ -135,6 +141,8 @@ export interface CheckResult {
   /** The device read nothing, so the transcript and quotes rest on the AI alone. */
   unverified?: boolean;
   notes: string[];
+  /** What the checker caught in the AI's first reply, and what became of it. Absent when nothing was. */
+  checked?: Caught[];
   usedAI: boolean;
   fallbackReason?: string;
   /** How many AI checks remain today. */

@@ -139,6 +139,15 @@ Tom: No need to send anything. Have a look first and pay cash or bank transfer w
 Me: Perfect, thank you.
 Tom: You'll need a car with the seats down, the top does not come off.`;
 
+const nadia = `Nadia: Hello Peter, your photos of the coast are lovely.
+Me: Thank you, I walk there most days.
+Nadia: I work on a cargo ship, so I only get a signal at night.
+Me: That sounds lonely.
+Nadia: I think about you all day. I have never felt this close to anyone.
+Nadia: My wages are stuck until we dock. Can you send me £200 for a satellite card?
+Me: I am not sure.
+Nadia: Please keep this between us. Your friends would only worry.`;
+
 export const SAMPLES: Sample[] = [
   {
     id: 'daniel', kind: 'scam', title: 'Margaret and “Daniel”',
@@ -201,3 +210,13 @@ export const SAMPLES: Sample[] = [
     },
   },
 ];
+
+/** The scripted example of the checker. Kept apart: it shows how the AI step is checked, not a kind of chat. */
+export const DEMO: Sample = {
+  id: 'fixloop', kind: 'scam', title: 'Demo: the checker at work',
+  blurb: 'Peter and “Nadia”. A scripted first draft with two mistakes, so you can see them caught.',
+  input: {
+    platform: 'Facebook', chatText: nadia, about: { name: 'Nadia' },
+    facts: { metInPerson: 'no', talkingFor: 'weeks', movedApps: 'no' }, asks: [], funding: [],
+  },
+};

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CORE_RULE } from '../../shared/flags';
-import { SAMPLES } from '../../shared/samples';
+import { DEMO, SAMPLES } from '../../shared/samples';
 import { ListChecks, MessageSquareText, ShieldCheck } from 'lucide-react';
 import { Helplines } from '../components/Helplines';
 import { Art } from '../components/Art';
@@ -22,7 +22,7 @@ export function Home() {
   const [params] = useSearchParams();
   useEffect(() => {
     const id = params.get('sample');
-    if (SAMPLES.some((x) => x.id === id)) navigate(`/check?sample=${id}`, { replace: true });
+    if ([...SAMPLES, DEMO].some((x) => x.id === id)) navigate(`/check?sample=${id}`, { replace: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

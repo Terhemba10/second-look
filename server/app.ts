@@ -5,7 +5,9 @@ import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
 import { z } from 'zod';
+import { DEMO_CORRECTION, DEMO_DRAFT } from '../shared/demo.js';
 import { FLAG_BY_ID } from '../shared/flags.js';
+import { DEMO } from '../shared/samples.js';
 import { maskSecrets } from '../shared/mask.js';
 import type { Analyzer } from './ai.js';
 import { assess, runCheck } from './check.js';
@@ -90,6 +92,8 @@ const HowSchema = z.object({
   read: z.enum(['gemini', 'device', 'typed', 'failed', 'none']),
   rules: z.number().int().min(0).max(60),
   ai: z.enum(['ran', 'not_needed', 'too_little', 'not_ticked', 'region', 'used_up', 'busy', 'unavailable']),
+  correction: z.enum(['ran', 'not_needed', 'skipped', 'failed']).optional(),
+  demo: z.boolean().optional(),
 });
 
 const CaseSchema = z.object({
@@ -344,12 +348,25 @@ export function createApp(deps: Deps) {
       }
     }
     // Without a reserved check the pictures are not passed on at all.
-    const result = await runCheck({ ...input, imageConsent: input.imageConsent && !!reserved }, reserved ? analyzer : null, reason);
+    // A correction is part of this check: the person is not charged again, but it is a second call, so it
+    // needs room under the day's limit for everyone.
+    const mayCorrect = () => take(aiCounters(c, user).global).catch(() => false);
+    const result = await runCheck({ ...input, imageConsent: input.imageConsent && !!reserved }, reserved ? analyzer : null, reason, { mayCorrect });
     if (reserved && !result.usedAI) await giveBack(reserved); // a failed AI call does not count
     if (blocked) result.how.ai = blocked;
     result.ai = await aiStatus(c, user);
     result.how = { ...result.how, left: result.ai.left, limit: result.ai.limit };
     return c.json(result); // nothing about the chat is stored
+  });
+
+  // ---- The scripted example of the checker. It takes no input, so no real chat can reach it, and it calls
+  // no model and uses no allowance. ----
+  app.post('/demo/fixloop', async (c) => {
+    await limit(c, 'demo', 60);
+    const scripted: Analyzer = async ({ correct }) => (correct ? DEMO_CORRECTION : DEMO_DRAFT);
+    const result = await runCheck({ ...DEMO.input, askAI: true }, scripted);
+    result.how.demo = true;
+    return c.json(result);
   });
 
   // ---- Daily job: send due reminders and clear out expired records. Safe to call more than once. ----

@@ -10,10 +10,15 @@ const AI: Record<How['ai'], string> = {
   busy: 'Not used: AI is temporarily busy, try again later', unavailable: 'Not used: AI is temporarily unavailable',
 };
 
-export function howSteps(how: Pick<How, 'read' | 'rules' | 'ai'>) {
+const FIX: Record<NonNullable<How['correction']>, string> = {
+  ran: 'Ran once', not_needed: 'Not needed: nothing to correct', skipped: 'Did not run: failing items were set aside', failed: 'Did not work: failing items were set aside',
+};
+
+export function howSteps(how: Pick<How, 'read' | 'rules' | 'ai' | 'correction' | 'demo'>) {
   return [
     { key: 'read', title: how.read === 'typed' ? 'Reading' : 'Screenshot read', text: READ[how.read], ok: how.read !== 'failed' && how.read !== 'none' },
     { key: 'rules', title: 'Our scam-pattern rules', text: `Ran, found ${how.rules} ${how.rules === 1 ? 'sign' : 'signs'}`, ok: true },
-    { key: 'ai', title: 'AI analysis', text: AI[how.ai], ok: how.ai === 'ran' || how.ai === 'not_needed' },
+    { key: 'ai', title: 'AI analysis', text: how.demo ? 'Scripted demo, no AI was called' : AI[how.ai], ok: how.ai === 'ran' || how.ai === 'not_needed' },
+    ...(how.correction ? [{ key: 'fix', title: 'Correction step', text: FIX[how.correction], ok: how.correction === 'ran' || how.correction === 'not_needed' }] : []),
   ];
 }

@@ -5,7 +5,7 @@ import { nextSteps, questions, whyCommon } from '../../shared/advice';
 import { CORE_RULE } from '../../shared/flags';
 import { howSteps } from '../../shared/how';
 import { FACE_SWAP_WARNING, REAL_WORLD_TESTS, showsDistress } from '../../shared/links';
-import type { About, CheckInput, CheckResult, FlagHit, Funding, How } from '../../shared/types';
+import type { About, CheckInput, CheckResult, FlagHit, Funding, How, Caught } from '../../shared/types';
 import { AboutThem } from './AboutThem';
 import { AiSecondLook } from './AiSecondLook';
 import { SharePanel } from './SharePanel';
@@ -24,7 +24,7 @@ export function caseFrom(input: CheckInput, result: CheckResult, keepChat: boole
     platform: input.platform,
     level: result.level,
     flags: [...result.flags, ...result.general].map((f) => ({ id: f.id, quotes: f.quotes.map((q) => q.slice(0, 220)) })),
-    how: { read: result.how.read, rules: result.how.rules, ai: result.how.ai },
+    how: { read: result.how.read, rules: result.how.rules, ai: result.how.ai, correction: result.how.correction, demo: result.how.demo },
     chatText: keepChat ? input.chatText || undefined : undefined,
     payments: input.payments ?? [],
   };
@@ -44,7 +44,23 @@ const Reason = ({ flag }: { flag: FlagHit }) => (
   </li>
 );
 
-export function HowCard({ how }: { how: Pick<How, 'read' | 'rules' | 'ai'> }) {
+function Checked({ items }: { items: Caught[] }) {
+  return (
+    <section className="card" aria-labelledby="checked">
+      <h2 id="checked">Checked and corrected</h2>
+      <p>I checked the AI’s first reply against your chat and caught {items.length === 1 ? 'one mistake' : `${items.length} mistakes`}.</p>
+      <ul className="stack-sm">
+        {items.map((c, i) => (
+          <li key={i}>
+            <strong>{c.outcome === 'fixed' ? 'Fixed' : 'Set aside'}:</strong> the AI first said “{c.claim}”. Why it failed: {c.why}.
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function HowCard({ how }: { how: Pick<How, 'read' | 'rules' | 'ai' | 'correction' | 'demo'> }) {
   return (
     <section className="card" aria-labelledby="how">
       <h2 id="how">How this was checked</h2>
@@ -278,6 +294,7 @@ export function ResultCard({ result, input, past, onAnother }: { result: CheckRe
   return (
     <article className="result stack-lg" aria-label="Your result">
       <div className="stack">
+        {result.how.demo && <Note warn><p><strong>Demo: a scripted first draft so you can see the checker work.</strong></p></Note>}
         <StatusBanner level={result.level} heading="h2" sub={fromAnswers || undefined} />
         {distress && <CrisisNote />}
         {incomplete && (
@@ -309,6 +326,8 @@ export function ResultCard({ result, input, past, onAnother }: { result: CheckRe
       )}
 
       {!past && !result.usedAI && <AiSecondLook input={input} result={result} />}
+
+      {result.checked && <Checked items={result.checked} />}
 
       <section className="card" aria-labelledby="understood">
         <h2 id="understood">What I understood</h2>

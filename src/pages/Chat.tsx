@@ -6,7 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import { answer, looksLikeQuestion } from '../../shared/answer';
 import { howSteps } from '../../shared/how';
 import { maskSecrets } from '../../shared/mask';
-import { SAMPLES, type Sample } from '../../shared/samples';
+import { DEMO, SAMPLES, type Sample } from '../../shared/samples';
 import type { CheckInput, Image } from '../../shared/types';
 import { Art } from '../components/Art';
 import { LogoIcon } from '../components/Logo';
@@ -66,7 +66,7 @@ export function Chat() {
     try { localStorage.setItem('sl-seen', 'yes'); } catch { /* private browsing */ }
     sessionStorage.removeItem(RUNNING);
     // A link such as /check?sample=daniel opens that example.
-    const s = SAMPLES.find((x) => x.id === params.get('sample'));
+    const s = [...SAMPLES, DEMO].find((x) => x.id === params.get('sample'));
     if (s) { setParams({}, { replace: true }); void openSample(s); }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -185,7 +185,7 @@ export function Chat() {
     setDraft(input);
     setChat((c) => ({ ...c, sample: s.title, busy: { agree: false } }));
     try {
-      setResult(await api.check(input));
+      setResult(await (s.id === DEMO.id ? api.demo() : api.check(input)));
       setChat((c) => ({ ...c, busy: null }));
     } catch (e) {
       setChat((c) => ({ ...c, busy: null, error: (e as Error).message }));
@@ -220,7 +220,7 @@ export function Chat() {
         {samples && !added && !result && (
           <Guide>
             <p>These people and messages are made up.</p>
-            <div className="chips">{SAMPLES.map((s) => <Button key={s.id} variant="secondary" onClick={() => void openSample(s)}>{s.title}</Button>)}</div>
+            <div className="chips">{[...SAMPLES, DEMO].map((s) => <Button key={s.id} variant="secondary" onClick={() => void openSample(s)}>{s.title}</Button>)}</div>
           </Guide>
         )}
 

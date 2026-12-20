@@ -46,11 +46,11 @@ export function readByDevice(line: string, device: string): boolean {
   return false;
 }
 
-const UNSAFE = /\b(safe(ly|ty)?|trust ?worthy|legit(imate)?|genuine(ly)?|not (a )?scam|no (risk|red flags?|warning)|nothing to worry|go ahead|you (can|should) (send|pay|trust))\b|https?:|www\.|\d{7,}/i;
+export const UNSAFE = /\b(safe(ly|ty)?|trust ?worthy|legit(imate)?|genuine(ly)?|not (a )?scam|no (risk|red flags?|warning)|nothing to worry|go ahead|you (can|should) (send|pay|trust))\b|https?:|www\.|\d{7,}/i;
 
 /** Words from the AI are shown only sentence by sentence, and never one that reassures or adds a link. */
 // Strong claims the AI may only repeat when the chat makes them itself.
-const CLAIMED = [/guarant/i, /risk[- ]?free/i];
+export const CLAIMED = [/guarant/i, /risk[- ]?free/i];
 
 // Facts a sentence must take from the chat: apps and payment services, numbers, dates and names.
 const FACTS = [
@@ -66,17 +66,21 @@ const FACTS = [
 ];
 const plain = (s: string) => s.toLowerCase().replace(/(?<=\d),(?=\d)/g, '').replace(/[’]/g, "'");
 
-/** True when every such fact in the sentence is also in the chat. */
-function inChat(sentence: string, chat: string) {
+// What each pattern above finds, in words.
+const KINDS = ['an app or service', 'an app or service', 'an amount or number', 'an amount or number', 'a date', 'a day', 'a name', 'a name'];
+
+/** The first such fact in the sentence that the chat does not have, in words, or null. */
+export function missingFact(sentence: string, chat: string): string | null {
   const said = plain(chat);
   const numbers = new Set(said.match(/\d+(?:\.\d+)*/g) ?? []);
-  return FACTS.every((re) => (sentence.match(re) ?? []).every((found) => {
+  const at = FACTS.findIndex((re) => !(sentence.match(re) ?? []).every((found) => {
     const f = plain(found);
     return /^\d/.test(f) ? numbers.has(f) : said.includes(f) || said.replace(/ /g, '').includes(f.replace(/ /g, ''));
   }));
+  return at < 0 ? null : KINDS[at];
 }
 
 export function cleanAi(text: string | undefined, max = 600, chat = ''): string {
   return (text ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
-    .split(/(?<=[.?!])\s+/).filter((s) => s && !UNSAFE.test(s) && !CLAIMED.some((c) => c.test(s) && !c.test(chat)) && (!chat || inChat(s, chat))).join(' ');
+    .split(/(?<=[.?!])\s+/).filter((s) => s && !UNSAFE.test(s) && !CLAIMED.some((c) => c.test(s) && !c.test(chat)) && (!chat || !missingFact(s, chat))).join(' ');
 }

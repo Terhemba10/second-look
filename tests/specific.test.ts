@@ -117,7 +117,7 @@ describe('screenshots', () => {
     expect(r.transcript).toHaveLength(1);
     expect(r.aiOnly).toHaveLength(2);
     expect(r.flags.find((f) => f.id === 'gift_cards')!.speakers).toEqual(['Daniel']);
-    expect(status(r)).toEqual(['Read by Google Gemini', expect.stringContaining('Ran, found'), 'Ran']);
+    expect(status(r)).toEqual(['Read by Google Gemini', expect.stringContaining('Ran, found'), 'Ran', 'Ran once']);
   });
 
   it('drops invented quotes, reassurance and injected instructions', async () => {
