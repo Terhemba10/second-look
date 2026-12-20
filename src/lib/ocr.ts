@@ -10,7 +10,7 @@ export function tidyOcr(text: string, confidence: number): string {
     // A capital I on its own is often seen as a bar.
     .map((l) => l.replace(/(^|\s)\|(?=\s+\p{Ll})/gu, '$1I'))
     // Message times and delivery ticks at the end of a bubble.
-    .map((l) => (dayLabel(l) ? l.trim() : l.replace(/\s*\b\d{1,2}[:.]\d{2}(\s?[AP]\.?M\.?)?[^\p{L}\p{N}]{0,6}$/iu, '').trim()))
+    .map((l) => (dayLabel(l) ? l.trim() : l.replace(/\s*\b(?:\d{1,2}[:.]|[\dos]{1,2}:)\d{2}(\s?[AP]\.?M\.?)?[^\p{L}\p{N}]{0,6}$/iu, '').trim()))
     .filter((l) => /\p{L}{2}/u.test(l) || dayLabel(l));
   const words = lines.join(' ').match(/\p{L}{2,}/gu)?.length ?? 0;
   return confidence < 45 || words < 4 ? '' : maskSecrets(lines.join('\n')).text;

@@ -34,6 +34,11 @@ describe('reading a screenshot on the device', () => {
     expect(out.split('\n')[0]).toBe('— Day 1 —');
   });
 
+  it('takes off a message time whose zero was read as a letter', () => {
+    expect(tidyOcr('Can you send me money so we can talk? os:18', 90)).toBe('Can you send me money so we can talk?');
+    expect(tidyOcr('Please send me the 1500 today', 90)).toContain('1500');
+  });
+
   it('keeps a short first message in a cropped picture', () => {
     const cropped = [at('Hello dear', 40, 220, 10), at('Hi', 700, 740, 90), at('How are you today', 40, 360, 170), at('Fine thank you', 450, 740, 250)];
     expect(bySide(cropped, 780)).toContain('Hello dear');
