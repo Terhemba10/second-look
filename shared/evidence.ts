@@ -28,7 +28,31 @@ const UNSAFE = /\b(safe(ly|ty)?|trust ?worthy|legit(imate)?|genuine(ly)?|not (a 
 // Strong claims the AI may only repeat when the chat makes them itself.
 const CLAIMED = [/guarant/i, /risk[- ]?free/i];
 
+// Facts a sentence must take from the chat: apps and payment services, numbers, dates and names.
+const FACTS = [
+  /\b(facebook|instagram|whats ?app|telegram|messenger|snapchat|tik ?tok|tinder|bumble|hinge|twitter|linkedin|wechat|viber|skype|discord|paypal|zelle|venmo|cash ?app|western union|moneygram|binance|coinbase)\b/gi,
+  /\bSignal\b/g,
+  /\d+(?:[,.]\d+)*/g,
+  /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|million)\b/gi,
+  /\b(January|February|March|April|June|July|August|September|October|November|December)\b|\bMay(?= \d)/g,
+  /\b(mon|tues|wednes|thurs|fri|satur|sun)day\b/gi,
+  // A capitalised word inside a sentence, or one that opens it and then does something, is a name.
+  /(?<=[\p{L}\p{N},;] )[A-Z][a-z]{2,}/gu,
+  /^(?!(?:The|This|That|These|Those|They|There|Someone|Something|Nothing|Everything|Money|Secrecy|Urgency|Pressure|Trust|Payment|Crypto|Investment|Love|Contact|Nobody|Anyone|What|Which|Who|Moving|Keeping|Asking|Romance|Scammers|Affection|Friendship|Conversation|Chat|Message|Request|Demands|She) )[A-Z][a-z]{2,}(?=['’]s\b| (?:and|asked|asks|says|said|claims|claimed|wrote|told|wants|is|has|will|sent|started)\b)/g,
+];
+const plain = (s: string) => s.toLowerCase().replace(/(?<=\d),(?=\d)/g, '').replace(/[’]/g, "'");
+
+/** True when every such fact in the sentence is also in the chat. */
+function inChat(sentence: string, chat: string) {
+  const said = plain(chat);
+  const numbers = new Set(said.match(/\d+(?:\.\d+)*/g) ?? []);
+  return FACTS.every((re) => (sentence.match(re) ?? []).every((found) => {
+    const f = plain(found);
+    return /^\d/.test(f) ? numbers.has(f) : said.includes(f) || said.replace(/ /g, '').includes(f.replace(/ /g, ''));
+  }));
+}
+
 export function cleanAi(text: string | undefined, max = 600, chat = ''): string {
   return (text ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
-    .split(/(?<=[.?!])\s+/).filter((s) => s && !UNSAFE.test(s) && !CLAIMED.some((c) => c.test(s) && !c.test(chat))).join(' ');
+    .split(/(?<=[.?!])\s+/).filter((s) => s && !UNSAFE.test(s) && !CLAIMED.some((c) => c.test(s) && !c.test(chat)) && (!chat || inChat(s, chat))).join(' ');
 }

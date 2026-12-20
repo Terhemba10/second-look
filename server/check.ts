@@ -123,7 +123,7 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
   const inTheirs = (quote: string) => theirs.map((t) => findQuote(quote, t)).find(Boolean) ?? undefined;
 
   const why = new Map<string, string>();
-  const said = `${clean.chatText} ${all.map((m) => m.text).join(' ')}`; // what the chat itself claims
+  const said = `${clean.chatText} ${all.map((m) => `${m.day ?? ''} ${m.name ?? ''} ${m.text}`).join(' ')} ${theirName}`; // what the chat itself says
   let dropped = 0;
   for (const f of out?.red_flags ?? []) {
     // The AI saw names stripped out of typed text, so a quote may contain "[name]".

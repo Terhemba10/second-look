@@ -25,6 +25,13 @@ const NOTABLE = ['money_request', 'online_ask', 'gift_cards', 'travel', 'tickets
 const AMOUNT = /(?:£|\$|€)\s?\d(?:[\d,.]*\d)?|\b\d(?:[\d,.]*\d)? ?(?:pounds|dollars|euros|usdt|btc)\b/gi;
 const METHOD = /\b(gift ?cards?|bitcoin|usdt|bank transfer|wire transfer|western union|moneygram|paypal|cash ?app|cash)\b/gi;
 
+// Which steps matter most when there are too many: what was asked for, then how they were cut off or
+// drawn in, then how it started, then everything else.
+const ASKS = ['money_request', 'gift_cards', 'travel', 'tickets', 'medical', 'school_fees', 'release_fee', 'money_mule', 'create_account', 'share_details', 'overpayment', 'borrow', 'growing_payments', 'invest_pivot', 'online_ask'];
+const HOOKS = ['secrecy', 'moved_app', 'crypto', 'card_frozen', 'recovery'];
+const rank = (id: string) => (ASKS.includes(id) ? 0 : HOOKS.includes(id) ? 1 : id === 'start' ? 2 : 3);
+const MOST_STEPS = 7;
+
 type Timed = Message & { time?: string };
 interface Unit { text: string; from: Message['from']; day?: string }
 /** Messages cut into sentences, so that order can be told even when lines ran together. */
@@ -51,20 +58,27 @@ export function buildStory(messages: Timed[], flags: FlagHit[], opts: { name?: s
 
   const units = sentences(messages);
   const events = flags.flatMap((f) => {
-    const quote = f.quotes[0];
-    if (!quote || !EVENT[f.id]) return [];
-    const key = norm(f.phrases[0] ?? quote);
+    if (!f.quotes[0] || !EVENT[f.id]) return [];
+    const key = norm(f.phrases[0] ?? f.quotes[0]);
+    // The quote that holds the telling words: for an invitation to invest, the invitation itself.
+    const quote = f.quotes.find((q) => norm(q).includes(key)) ?? f.quotes[0];
     let index = units.findIndex((u) => u.from !== 'me' && norm(u.text).includes(key));
     if (index < 0) index = units.findIndex((u) => u.from !== 'me' && norm(u.text).length > 8 && norm(quote).includes(norm(u.text)));
-    return [{ id: f.id, index: index < 0 ? units.length : index, quote, day: units[index]?.day }];
-  }).sort((a, b) => a.index - b.index);
+    return [{ id: f.id, what: EVENT[f.id], index: index < 0 ? units.length : index, quote, day: units[index]?.day }];
+  });
 
   const opening = units.find((u) => u.from !== 'me' && norm(u.text).length > 3);
-  const steps: TimelineStep[] = [];
-  if (opening && events.length && events[0].index > 0) steps.push({ when: opening.day || '', what: 'the chat starts', quote: short(opening.text, 90) });
-  for (const e of events) if (!steps.some((s) => s.quote === e.quote)) steps.push({ when: e.day || '', what: EVENT[e.id], quote: e.quote });
-  const picked = steps.length > 5 ? [...steps.slice(0, 4), steps[steps.length - 1]] : steps;
-  const timeline = picked.length >= 3 ? picked.map((s) => ({ ...s, when: s.when || 'time unknown' })) : [];
+  const start = opening && events.length && Math.min(...events.map((e) => e.index)) > 0
+    ? [{ id: 'start', what: 'the chat starts', index: units.indexOf(opening), quote: short(opening.text, 90), day: opening.day }] : [];
+  // Most important first, so that of two flags on the same words the more exact one is kept.
+  const order = (e: { id: string }) => rank(e.id) * 100 + (ASKS.indexOf(e.id) + 1);
+  const chosen: typeof events = [];
+  for (const e of [...start, ...events].sort((a, b) => order(a) - order(b) || a.index - b.index)) {
+    const same = (c: { quote: string }) => norm(c.quote).includes(norm(e.quote)) || norm(e.quote).includes(norm(c.quote));
+    if (chosen.length < MOST_STEPS && !chosen.some(same)) chosen.push(e);
+  }
+  const timeline: TimelineStep[] = chosen.length >= 3
+    ? chosen.sort((a, b) => a.index - b.index).map((e) => ({ when: e.day || 'time unknown', what: e.what, quote: e.quote })) : [];
 
   if (!flags.some((f) => f.quotes.length) && words < 15) {
     const summary = theirs.length
@@ -76,7 +90,7 @@ export function buildStory(messages: Timed[], flags: FlagHit[], opts: { name?: s
   const out = [`This is a chat between you and ${who}${opts.platform && opts.platform !== 'Other' ? ` on ${opts.platform}` : ''}${opts.speakers ? `, ${messages.length} messages long` : ''}.`];
   const claims = CLAIMS.filter(([id]) => claimsIn(messages).includes(id)).map(([, , c]) => c);
   out.push(`It opens with “${short(opening?.text ?? '')}”${claims.length ? `, and the chat suggests ${who} ${list(claims)}` : ''}.`);
-  const named = events.filter((e) => NOTABLE.includes(e.id));
+  const named = [...events].sort((a, b) => a.index - b.index).filter((e) => NOTABLE.includes(e.id));
   // The general "asks you for money or access" is only worth saying when nothing more exact was found.
   const exact = named.some((e) => !['online_ask', 'secrecy'].includes(e.id));
   const did = [...new Set(named.filter((e) => !exact || e.id !== 'online_ask').map((e) => EVENT[e.id]))].slice(0, 4);
