@@ -7,7 +7,9 @@ Second Look is a web app for adults who are being asked for money by someone the
 It is advice only. It cannot see or block payments, and it cannot prove who anyone is. It is built to **interrupt** a scam, not to guarantee it stops.
 
 - **Live link:** https://secondlookapp.vercel.app
-- **AI note:** AI checks are not available in the EEA, UK and Switzerland, where the standard check is used.
+- **AI is off for users in the UK, the EU and Switzerland** (and the rest of the EEA). They get the rule-based check only.
+- **Advice only.** It never tells anyone that a person or a payment is safe, and it makes no promise about how many scams it catches.
+- **All examples are fictional.** The sample chats, names, addresses and screenshots in this repository and in the app are made up.
 - **Try it with no sign-up and no key:** open **New check** and press **Try a fictional example** (or add `/?sample=daniel`, `elena`, `amara`, `friend` or `seller` to the address)
 
 ![Home screen](docs/screenshots/home.png)
@@ -30,7 +32,7 @@ Reported figures understate reality because most victims never report. How each 
 ## What it does
 
 - **Guided chat:** send a screenshot or paste the chat. The guide reads it, runs the checks, asks before using AI, and shows the result in the conversation. It is not a general chatbot.
-- **Red-flag check:** 26 warning signs, with the matching messages quoted and highlighted.
+- **Red-flag check:** 29 warning signs, with the matching messages quoted and highlighted.
 - **Result:** Low concern, Caution or Stop. Never "Safe". A Stop screen has exactly three next steps.
 - **What you told me about them:** your details listed back, things that do not fit, and links you open yourself (reverse image search, username and name searches, a live video call guide). We do not look anyone up.
 - **Payment memory:** log payments and see the pattern ("This is your 4th payment to this person").
@@ -43,7 +45,7 @@ Reported figures understate reality because most victims never report. How each 
 1. Secrets (card numbers, codes, passwords, account numbers) are masked in the browser and again on the server.
 2. A **rule-based checker** reads the other person's messages. It is deterministic and always runs.
 3. **Screenshot first.** Every screenshot is read on your device (Tesseract.js, English) and checked by the rules. If you say yes, Google Gemini also reads the pictures and analyses the chat (needs a key, a visitor outside the EEA, UK and Switzerland, and checks left today). Without a yes, pictures never leave the device. Every result shows how it was checked.
-4. The AI can only **add** flags from a fixed list, each with a quote that is checked against the chat. It cannot remove a flag or lower the level. Its summary and questions are filtered so it never calls anyone safe.
+4. The AI can only **add** flags from a fixed list, each with a quote that is checked against the chat. It cannot remove a flag or lower the level. The summary and the “why this matters” texts are our own, not the AI's. A line the AI reads in a screenshot that the device did not read is left out of the check and listed separately; if the device read nothing, the AI's reading is shown as unverified. The AI's suggested questions are filtered.
 5. If the AI is off, fails or is used up, the rules give the result and the screen says so.
 
 More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -134,6 +136,9 @@ npm run build; npm run campaign:shots; npm run campaign:ocr; npm run campaign:sc
 Results are in [docs/CAMPAIGN.md](docs/CAMPAIGN.md).
 
 ## Honest limits
+
+- **The test figures are not independent.** The fictional test chats were written by the same AI coding tool (Claude) that wrote and tuned the rules, and some sets were read before rules were changed. Real chats will be harder.
+- **The rules miss scams.** There is no detection-rate promise. Do not treat a Low concern or Partial check result as a sign that sending money is all right.
 
 - It cannot prove that someone is real or fake, and video calls are not proof either.
 - It cannot read chats you do not give it, or block or reverse a payment.

@@ -1,7 +1,22 @@
 # Where things stand
 
-**Live** (<https://secondlookapp.vercel.app>): commit 4a8bbc4, promoted 2026-12-20 after approval; live checks passed with no AI calls. `main` matches it apart from docs.
-Rollback point: deployment `secondlookapp-2z7fyjvva` (commit 29655b4). The classifier is not shipped.
+**Live** (<https://secondlookapp.vercel.app>): commit ed573e0, promoted 2026-12-20 after approval; live checks passed with no AI calls.
+Rollback point: deployment `secondlookapp-26yshocgw` (commit 2ccce5f). The classifier is not shipped.
+201 automated tests and 162/162 screen checks pass.
+
+## Since 29655b4
+
+- The timeline is dated by day and keeps up to 7 steps, with every money request.
+- AI lines the device did not read are set aside; the summary and "why this matters" texts are our own.
+
+## Open items
+
+- **Demo video predates ed573e0.** It shows AI wording the app no longer shows. Re-record, or say which build it shows.
+- **Music licences not verified** (rain track and piano sting). Check before publishing, or use the no-music file.
+- A screenshot the device read badly now loses AI lines from the check. Watch for this on real phones.
+- The new "AI read these lines" and "Read by the AI" panels have no browser screen check.
+- False Stop on one one-sided ordinary screenshot (g24): two bubbles are joined. Do not tune without approval.
+- No LICENSE file.
 
 ## Shipped in 29655b4
 
@@ -24,7 +39,7 @@ Set 4 details: `tests/campaign/last-third.md`. Its ordinary chats ask for little
 
 ## Open
 
-- **The 95% target is missed, and this is now live.** Rules alone flag 21/34 (61.8%) of set 4 and 9/22 of set 3. It matters most in the UK, the EU and Switzerland, where the AI is not offered.
+- **The 95% target is missed, and this is live.** Rules alone flag 21/34 (61.8%) of set 4 and 9/22 of set 3. It matters most in the UK, the EU and Switzerland, where the AI is not offered.
 - **Classifier option, off** (`tests/campaign/last-classifier.md`): rules or classifier flags 28/34 (82.4%), 0/32 ordinary, 6 KB gzipped. Needs approval, and real chats, before shipping.
 - A bigger option is an in-browser sentence model (tens of MB). It needs a download approved first and has not been measured.
 - **To check by hand:** the sign-in code arrives and signs in; deleting a signed-in account; the AI button through consent on a day with checks left; a real screenshot on a real phone (`test-fixtures-private/` was empty).
