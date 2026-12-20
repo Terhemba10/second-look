@@ -130,6 +130,10 @@ export interface CheckResult {
   how: How;
   /** What the AI read in the screenshots. */
   transcript?: TranscriptLine[];
+  /** Lines the AI read that the device did not. They take no part in the check. */
+  aiOnly?: TranscriptLine[];
+  /** The device read nothing, so the transcript and quotes rest on the AI alone. */
+  unverified?: boolean;
   notes: string[];
   usedAI: boolean;
   fallbackReason?: string;

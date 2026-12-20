@@ -77,11 +77,20 @@ function ReadBack({ input, result }: { input: CheckInput; result: CheckResult })
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => setText(original), [original]);
-  if (!original) return null;
-  const title = input.fromPictures ? 'What I read from your screenshot' : 'The chat I checked';
+  const aiOnly = result.aiOnly && (
+    <details className="card">
+      <summary>The AI read these lines but your device did not</summary>
+      <p>I left them out of the check. They may not be in your screenshot.</p>
+      <ul>{result.aiOnly.map((t, i) => <li key={i}>{t.text}</li>)}</ul>
+    </details>
+  );
+  if (!original) return aiOnly || null;
+  const title = result.unverified ? 'Read by the AI. Please check it'
+    : input.fromPictures ? 'What I read from your screenshot' : 'The chat I checked';
 
   return (
-    <details className="card">
+    <>
+    <details className="card" open={result.unverified}>
       <summary>{title}</summary>
       {result.transcript && (
         <ol className="chat">
@@ -108,6 +117,8 @@ function ReadBack({ input, result }: { input: CheckInput; result: CheckResult })
       }}>{busy ? 'Checking…' : 'Check again with my corrections'}</Button>
       <ErrorNote message={error} />
     </details>
+    {aiOnly}
+    </>
   );
 }
 

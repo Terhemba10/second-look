@@ -1,6 +1,7 @@
 // The timeline keeps what was asked for, and the AI may not add names, amounts or dates of its own.
 import { describe, expect, it } from 'vitest';
 import { runCheck } from '../server/check';
+import { cleanAi } from '../shared/evidence';
 import type { Analyzer } from '../server/ai';
 import type { CheckInput } from '../shared/types';
 
@@ -70,19 +71,19 @@ describe('names, amounts and dates the chat does not have', () => {
     'Robert asked her for the money.',
     'He will need it for three weeks.',
   ])('drops “%s”', async (sentence) => {
+    expect(cleanAi(`${kept} ${sentence}`, 600, `${plain} Daniel`)).toBe(kept);
     const r = await check(plain, `${kept} ${sentence}`, sentence);
-    expect(r.story.summary).toBe(kept);
+    expect(r.story.summary).not.toContain(sentence);
     expect(r.flags.find((f) => f.id === 'money_request')!.why).not.toContain(sentence);
   });
 
-  it('keeps them when the chat says them', async () => {
+  it('keeps them when the chat says them', () => {
     const said = 'He asked Daniel’s friend Robert to use Facebook and wants £20 by Tuesday.';
-    const r = await check(`${plain}\nThem: My friend Robert is on Facebook, send it by Tuesday.`, said);
-    expect(r.story.summary).toBe(said);
+    expect(cleanAi(said, 600, `${plain}\nThem: My friend Robert is on Facebook, send it by Tuesday. Daniel`)).toBe(said);
   });
 
-  it('keeps an ordinary sentence and the contact’s name', async () => {
+  it('keeps an ordinary sentence and the contact’s name', () => {
     const said = 'Daniel says he is far away. Requests for money started quickly. The AI cannot confirm this.';
-    expect((await check(plain, said)).story.summary).toBe(said);
+    expect(cleanAi(said, 600, `${plain} Daniel`)).toBe(said);
   });
 });

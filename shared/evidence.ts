@@ -22,6 +22,30 @@ export function findQuote(quote: string, text: string): string | null {
   return text.slice(t.at[i], end).slice(0, 200);
 }
 
+/**
+ * True when the device's reading of a screenshot has this line too. About one slip in ten characters is
+ * allowed, but every number must be there: the AI may tidy a line, never add one or change an amount.
+ */
+export function readByDevice(line: string, device: string): boolean {
+  const digits = (s: string) => s.replace(/(?<=\d),(?=\d)/g, '').match(/\d+/g) ?? [];
+  const a = norm(line);
+  const b = norm(device.replace(/^\s*(them|me|unknown)\s*:/gim, ''));
+  const numbers = new Set(digits(device));
+  if (!a || !digits(line).every((n) => numbers.has(n))) return false;
+  if (b.includes(a)) return true;
+  const allowed = Math.floor(a.length / 10);
+  if (!allowed) return false;
+  // Edit distance from the line to the closest stretch of the device's text.
+  let row = Array.from({ length: a.length + 1 }, (_, i) => i);
+  for (const ch of b) {
+    const next = [0];
+    for (let i = 1; i <= a.length; i++) next.push(Math.min(row[i] + 1, next[i - 1] + 1, row[i - 1] + (a[i - 1] === ch ? 0 : 1)));
+    if (next[a.length] <= allowed) return true;
+    row = next;
+  }
+  return false;
+}
+
 const UNSAFE = /\b(safe(ly|ty)?|trust ?worthy|legit(imate)?|genuine(ly)?|not (a )?scam|no (risk|red flags?|warning)|nothing to worry|go ahead|you (can|should) (send|pay|trust))\b|https?:|www\.|\d{7,}/i;
 
 /** Words from the AI are shown only sentence by sentence, and never one that reassures or adds a link. */

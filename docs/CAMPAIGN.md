@@ -4,7 +4,7 @@ All chats and pictures are fictional. It does not show the app is perfect. It sh
 
 ## Current counts (version 4a8bbc4)
 
-- Automated tests: 197 passed (12 files)
+- Automated tests: 201 passed (13 files)
 - Screen, reliability and accessibility checks: 162/162
 - Drawn screenshot pictures: 175 (169 chats)
 - Fictional chats: 276

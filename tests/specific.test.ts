@@ -113,7 +113,9 @@ describe('screenshots', () => {
     const r = await check(shot());
     expect(analyzer.mock.calls[0][0].input.images).toHaveLength(1);
     expect(r).toMatchObject({ level: 'stop', usedAI: true, how: { read: 'gemini', ai: 'ran', left: 2, limit: 3 } });
-    expect(r.transcript).toHaveLength(3);
+    // The device read only the first line, so the AI's other two are set aside.
+    expect(r.transcript).toHaveLength(1);
+    expect(r.aiOnly).toHaveLength(2);
     expect(r.flags.find((f) => f.id === 'gift_cards')!.speakers).toEqual(['Daniel']);
     expect(status(r)).toEqual(['Read by Google Gemini', expect.stringContaining('Ran, found'), 'Ran']);
   });

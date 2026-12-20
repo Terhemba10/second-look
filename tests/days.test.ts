@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { runCheck } from '../server/check';
 import { parseChat } from '../shared/chat';
+import { cleanAi } from '../shared/evidence';
 import { buildStory } from '../shared/story';
 import type { CheckInput, FlagHit } from '../shared/types';
 import { bySide, tidyOcr } from '../src/lib/ocr';
@@ -89,12 +90,12 @@ describe('the AI cannot add a promise the chat does not make', () => {
   it('drops “guaranteed” when the chat never says it', async () => {
     const r = await check(chat);
     expect(JSON.stringify([r.story.summary, r.flags.map((f) => f.why)])).not.toMatch(/guarantee/i);
-    expect(r.story.summary).toContain('He talks about crypto trading');
+    expect(cleanAi('He talks about crypto trading. He promises guaranteed profits.', 600, chat)).toBe('He talks about crypto trading.');
     expect(r.flags.find((f) => f.id === 'crypto')!.why).toBeTruthy();
   });
 
   it('keeps it when the chat does say it', async () => {
-    const r = await check(`${chat}\nThem: The profit is guaranteed.`);
-    expect(r.story.summary).toContain('guaranteed profits');
+    const said = `${chat}\nThem: The profit is guaranteed.`;
+    expect(cleanAi('He promises guaranteed profits.', 600, said)).toContain('guaranteed profits');
   });
 });

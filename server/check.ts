@@ -4,7 +4,7 @@ import { maskSecrets } from '../shared/mask.js';
 import type { Blocked, CheckInput, CheckResult, FlagHit, Message, TranscriptLine } from '../shared/types.js';
 import type { z } from 'zod';
 import { questions, whyHere } from '../shared/advice.js';
-import { cleanAi, findQuote, norm } from '../shared/evidence.js';
+import { cleanAi, findQuote, norm, readByDevice } from '../shared/evidence.js';
 import { amounts, buildStory, claimsIn } from '../shared/story.js';
 import { AnalysisSchema, type Analyzer, stripIdentifiers } from './ai.js';
 
@@ -113,16 +113,23 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
     from: t.speaker, name: t.speaker === 'them' ? theirName || undefined : undefined, text: t.text, time: t.time, day: days[i] || undefined,
   }));
 
+  // A line the device did not read is set aside: it takes no part in the check. When the device read
+  // nothing at all, the AI's reading is all there is, and it is marked as unverified.
+  const unverified = transcript.length > 0 && !clean.chatText.trim();
+  const seen = read.map((m) => unverified || readByDevice(m.text, clean.chatText));
+  const aiOnly = transcript.filter((_, i) => !seen[i]);
+  const kept = transcript.filter((_, i) => seen[i]);
+  const matched = read.filter((_, i) => seen[i]);
+
   // The rules look at what the AI read AND at what the device read, so neither can hide a sign from them.
   const bag = new FlagBag();
-  scanMessages(read, met, bag);
+  scanMessages(matched, met, bag);
   scanMessages(typed, met, bag);
-  const messages = read.length ? read : typed;
-  const all = [...read, ...typed];
+  const messages = matched.length && !(aiOnly.length && typed.length) ? matched : typed;
+  const all = [...matched, ...typed];
   const theirs = all.filter((x) => x.from !== 'me').map((x) => x.text);
   const inTheirs = (quote: string) => theirs.map((t) => findQuote(quote, t)).find(Boolean) ?? undefined;
 
-  const why = new Map<string, string>();
   const said = `${clean.chatText} ${all.map((m) => `${m.day ?? ''} ${m.name ?? ''} ${m.text}`).join(' ')} ${theirName}`; // what the chat itself says
   let dropped = 0;
   for (const f of out?.red_flags ?? []) {
@@ -131,14 +138,16 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
     const quote = inTheirs(f.quote) ?? stripped;
     if (!quote) { dropped++; continue; } // an invented quote drops the flag
     bag.add(f.flagId, 'ai', quote);
-    const explained = cleanAi(f.explanation, 240, said);
-    if (explained) why.set(f.flagId, explained.replace(/\[name\]/g, theirName || 'they'));
   }
 
   if (dropped) console.log('ai-quotes-dropped', `${dropped} of ${out!.red_flags.length}`);
   applyContext(clean, bag, all);
-  const hits = bag.list().map((f) => ({ ...f, why: why.get(f.id) }));
-  const { red: flags, general } = ground(hits, all, theirName);
+  const hits = bag.list();
+  const grounded = ground(hits, all, theirName);
+  const { general } = grounded;
+  const flags = unverified
+    ? grounded.red.map((f) => ({ ...f, speakers: f.speakers!.map((s) => `${s || 'them'} (unverified: read by the AI)`) }))
+    : grounded.red;
   const merged = levelFor(hits); // the AI can only have added flags, so this is never below the rules alone
   const confidence = confidenceFor(all, hits, met);
 
@@ -156,15 +165,19 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
     if (partialWhy && level === 'low') level = 'partial';
   }
 
+  if (aiOnly.length && level === 'low') {
+    level = 'partial';
+    partialWhy = 'The AI read lines that your device did not, so I will not call this low concern.';
+  }
+
   if (!messages.length && !input.images?.length && !clean.fromPictures) notes.push('You did not add a conversation, so I only checked your answers.');
   if (!met) notes.push('You have not met in person. Do not send money until you have.');
 
   const built = buildStory(messages, flags, { name: theirName, platform: clean.platform, speakers: read.length > 0 || typed.some((m) => m.from !== 'unknown') });
   const claims = claimsIn(messages);
-  const aiSummary = cleanAi(out?.summary, 600, said).replace(/\[name\]/g, theirName || 'they');
   const aiQuestions = (out?.questions_to_ask ?? []).map((q) => cleanAi(q, 200, said)).filter((q) => q.endsWith('?') && !q.includes('[') && !/video/i.test(q)).slice(0, 2);
   const story = {
-    summary: aiSummary.length > 40 ? aiSummary : built.summary,
+    summary: built.summary, // our own words: the AI's can add a gender, a reason or a purpose the chat lacks
     timeline: built.timeline,
     claims,
     amount: amounts(messages).at(-1) ?? '',
@@ -174,7 +187,7 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
       const point = cleanAi(r.point, 160, said);
       return quote && point ? [{ point, quote }] : [];
     }).slice(0, 2) : [],
-    unknowns: (out?.unknowns ?? []).map((u) => cleanAi(u, 160, said)).filter((u) => u.length > 8).slice(0, 3),
+    unknowns: [],
   };
 
   // Never let a rating that rests on the answers look as if the screenshot or chat produced it.
@@ -192,7 +205,9 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
       rules: flags.length,
       ai: usedAI ? 'ran' : reason ? 'unavailable' : fallbackReason ? 'busy' : level === 'unchecked' ? 'too_little' : 'not_needed',
     },
-    transcript: transcript.length ? transcript : undefined,
+    transcript: kept.length ? kept : undefined,
+    aiOnly: aiOnly.length ? aiOnly : undefined,
+    unverified: unverified || undefined,
     reason: wanted && !usedAI ? (reason?.code ?? (fallbackReason ? 'unavailable' : undefined)) : undefined,
     fallbackReason: wanted && !usedAI ? (reason?.text ?? fallbackReason) : undefined,
     masked: found, messages,
