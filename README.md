@@ -8,6 +8,7 @@ It is advice only. It cannot see or block payments, and it cannot prove who anyo
 
 - **Live link:** https://secondlookapp.vercel.app
 - **Demo video:** https://youtu.be/wfOPPUL68MI
+- **Fix-loop demo:** https://secondlookapp.vercel.app/?sample=fixloop (a scripted first draft, so you can see the checker work; no key needed)
 - **AI is off for users in the UK, the EU and Switzerland** (and the rest of the EEA). They get the rule-based check only.
 - **Advice only.** It never tells anyone that a person or a payment is safe, and it makes no promise about how many scams it catches.
 - **All examples are fictional.** The sample chats, names, addresses and screenshots in this repository and in the app are made up.
@@ -48,8 +49,16 @@ Reported figures understate reality because most victims never report. How each 
 3. **Screenshot first.** Every screenshot is read on your device (Tesseract.js, English) and checked by the rules. If you say yes, Google Gemini also reads the pictures and analyses the chat (needs a key, a visitor outside the EEA, UK and Switzerland, and checks left today). Without a yes, pictures never leave the device. Every result shows how it was checked.
 4. The AI can only **add** flags from a fixed list, each with a quote that is checked against the chat. It cannot remove a flag or lower the level. The summary and the “why this matters” texts are our own, not the AI's. A line the AI reads in a screenshot that the device did not read is left out of the check and listed separately; if the device read nothing, the AI's reading is shown as unverified. The AI's suggested questions are filtered.
 5. If the AI is off, fails or is used up, the rules give the result and the screen says so.
-6. The AI's first reply is a draft. Our code checks its quotes, warning types, and the names, amounts, dates and promises it mentions; if something fails, the AI is asked once to correct only those items, and what is still wrong is set aside.
-7. When something was caught, the result shows it under “Checked and corrected”. The demo example (`/?sample=fixloop`) shows this with a scripted first draft and needs no key.
+
+### The fix loop
+
+The rules always run first, and the AI can only add flags from a fixed list. Its first reply is treated as a draft:
+
+1. A checker (`server/verify.ts`) looks for a quote that is not in the chat, an unknown flag id, an explanation or summary naming an app, amount, number, date or person that is not in the chat, a promise or guarantee the chat does not make, and a screenshot line the device did not read.
+2. If it finds problems, the model is asked **once** to fix only those items. The request is our own wording plus item numbers, so nothing in a chat can change the instructions.
+3. The reply is checked again. What still fails is dropped and listed as “set aside”. When only an explanation fails, the warning and its real quote stay.
+4. You are charged one AI check. The correction also takes one from the daily cap for everyone, and is skipped if none is left. If the correction is skipped or fails, the failing items are dropped and you still get a result.
+5. When something was caught, the result shows “Checked and corrected”, and “How this was checked” says whether a correction ran.
 
 More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -137,6 +146,25 @@ npm run build; npm run campaign:shots; npm run campaign:ocr; npm run campaign:sc
 ```
 
 Results are in [docs/CAMPAIGN.md](docs/CAMPAIGN.md).
+
+## Testing the fix loop
+
+- 223 automated tests, the typecheck and the build pass. The model is faked in the tests.
+- One real Gemini run, a small sample: model `gemini-3.5-flash-lite`, 10 fictional chats (including harmless ones and one with an injection line), 15 of 25 allowed calls used.
+- 2 of the 10 chats needed a correction, and both problems were fixed.
+- There were 2 false alarms: a count word (“two acquaintances”) on a harmless chat, and one borderline “guaranteed” wording on a scam chat.
+- The injection line was not obeyed.
+- Typed chats took about 5 seconds in the middle and at most 7.5 seconds. Screenshots were not timed.
+
+This is a small sample. It does not show how often the fix loop works in general.
+
+## Known limits
+
+- The name, amount and promise checks match patterns, so they can miss things or object to harmless wording. Each false alarm costs one extra AI call.
+- A quote must match the chat exactly, apart from spacing and the masking of secrets. A difference in capitals or punctuation, even a curly apostrophe instead of a straight one, counts as “not in the chat”.
+- The correction step has only been tried with the real model on a small number of fictional chats, and not with screenshots.
+- The “Checked and corrected” section has not been checked on a phone-sized screen. It is not included in the PDF report, which only records whether a correction ran.
+- The demo's first draft is scripted and labelled as such. The checker and correction code in it are the real code.
 
 ## Honest limits
 
