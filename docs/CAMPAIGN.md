@@ -2,19 +2,35 @@
 
 All chats and pictures are fictional. It does not show the app is perfect. It shows what was measured.
 
+## Current counts (version 4a8bbc4)
+
+- Automated tests: 184 passed (11 files)
+- Screen, reliability and accessibility checks: 162/162
+- Drawn screenshot pictures: 175 (169 chats)
+- Fictional chats: 276
+- Set 1 (used to write the rules): 139
+- Set 2 (hold-out, already read): 27
+- Set 3 (written later and used to find gaps): 44
+- Set 4 (written after the met-online rule; the rules were adjusted once after its first run): 66
+- Set 4 scams missed by the rules alone, all shown as Partial check and none as Low concern: 13 of 34
+
+The one adjustment after set 4's first run widened the Low concern cap. It turned three Low concern results into Partial check and did not change which scams were flagged. No set here is unseen any more.
+
+Device reading of all 175 pictures on this branch: 103/108 scams at Stop or Caution, 1/61 ordinary chats at Stop. The reader on main scores the same on the same pictures. These chats are sets 1 and 2, so none of them is new to the rules.
+
 ## Update: branch `next-fixes`
 
 This section is newer than the rest of the page. Three identical passes of tests (159), rules campaign, device screenshot reading, scoring and screen checks (162/162).
 
 | Set | Scams Stop or Caution | Ordinary given Stop |
 |---|---|---|
-| Tuning (seen by the rules) | 88/88 | 0/51 |
-| Older hold-out (read before) | 18/18 | 0/9 |
-| Unseen, rules alone | 9/22 (40.9%) | 0/22 |
-| Unseen, with the AI (real calls) | 22/22 | 0/8 sampled |
+| Set 1 (used to write the rules) | 88/88 | 0/51 |
+| Set 2 (hold-out, already read) | 18/18 | 0/9 |
+| Set 3, rules alone, first run | 9/22 (40.9%) | 0/22 |
+| Set 3, with the AI (real calls) | 22/22 | 0/8 sampled |
 | Drawn screenshots, read on the device | 59/62 | 0/31 |
 
-The unseen rules-only figure is far below the 95% target. Both unseen sets were written by the author of the rules. Details: `tests/campaign/last-run.md`, `last-fresh-ai.md`, `last-reliability.md` and `docs/NEXT.md`.
+The set 3 rules-only figure is far below the 95% target. All sets were written by the author of the rules. Details: `tests/campaign/last-run.md`, `last-fresh-ai.md`, `last-reliability.md` and `docs/NEXT.md`.
 
 ## Result in short
 

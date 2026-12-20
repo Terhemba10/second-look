@@ -1,7 +1,7 @@
 # Where things stand
 
-**Live** (<https://secondlookapp.vercel.app>): commit 29655b4, promoted 2026-12-19 after approval; `main` matches it apart from this file.
-Rollback point: deployment `secondlookapp-kpdvshihy` (commit 20ae5cb). The classifier is not shipped.
+**Live** (<https://secondlookapp.vercel.app>): commit 4a8bbc4, promoted 2026-12-20 after approval; live checks passed with no AI calls. `main` matches it apart from docs.
+Rollback point: deployment `secondlookapp-2z7fyjvva` (commit 29655b4). The classifier is not shipped.
 
 ## Shipped in 29655b4
 
