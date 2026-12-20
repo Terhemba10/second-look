@@ -18,3 +18,17 @@ dist/
 public/tesseract/
 tests/campaign/shots/
 test-fixtures-private/
+
+# demo video: working files and dependencies
+video/node_modules/
+video/work/
+video/shots/
+video/case/
+*.mp4
+*.mp3
+video/master/
+
+# throwaway real-model measurement
+tests/live/
+
+video/

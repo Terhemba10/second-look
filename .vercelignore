@@ -4,3 +4,15 @@
 dist
 .claude
 docs/screenshots
+
+video
+
+node_modules
+.vercel
+
+# test-only material: never uploaded
+tests/live
+tests/campaign/shots
+tests/campaign/last-*.md
+test-fixtures-private
+*.log
