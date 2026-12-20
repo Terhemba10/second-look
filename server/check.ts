@@ -1,4 +1,4 @@
-import { parseChat } from '../shared/chat.js';
+import { dayLabel, parseChat } from '../shared/chat.js';
 import { applyContext, confidenceFor, FlagBag, judgeable, levelFor, needsMoreThanRules, runRules, scanMessages } from '../shared/detect.js';
 import { maskSecrets } from '../shared/mask.js';
 import type { Blocked, CheckInput, CheckResult, FlagHit, Message, TranscriptLine } from '../shared/types.js';
@@ -102,8 +102,15 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
   const transcript: TranscriptLine[] = images.length && out
     ? out.transcript.slice(0, 300).map((t) => ({ speaker: t.speaker, text: maskSecrets(t.text).text, time: t.time.slice(0, 30) }))
     : [];
-  const read: (Message & { time?: string })[] = transcript.map((t) => ({
-    from: t.speaker, name: t.speaker === 'them' ? theirName || undefined : undefined, text: t.text, time: t.time,
+  // The AI's day for each message; where it left one out, the device's reading of the same message.
+  let last = '';
+  const days = transcript.map((t, i) => {
+    const key = norm(t.text).slice(0, 24);
+    const said = dayLabel(`— ${out!.transcript[i].day ?? ''} —`);
+    return (last = said || (key && typed.find((m) => norm(m.text).includes(key))?.day) || last);
+  });
+  const read: (Message & { time?: string })[] = transcript.map((t, i) => ({
+    from: t.speaker, name: t.speaker === 'them' ? theirName || undefined : undefined, text: t.text, time: t.time, day: days[i] || undefined,
   }));
 
   // The rules look at what the AI read AND at what the device read, so neither can hide a sign from them.
@@ -116,6 +123,7 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
   const inTheirs = (quote: string) => theirs.map((t) => findQuote(quote, t)).find(Boolean) ?? undefined;
 
   const why = new Map<string, string>();
+  const said = `${clean.chatText} ${all.map((m) => m.text).join(' ')}`; // what the chat itself claims
   let dropped = 0;
   for (const f of out?.red_flags ?? []) {
     // The AI saw names stripped out of typed text, so a quote may contain "[name]".
@@ -123,7 +131,7 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
     const quote = inTheirs(f.quote) ?? stripped;
     if (!quote) { dropped++; continue; } // an invented quote drops the flag
     bag.add(f.flagId, 'ai', quote);
-    const explained = cleanAi(f.explanation, 240);
+    const explained = cleanAi(f.explanation, 240, said);
     if (explained) why.set(f.flagId, explained.replace(/\[name\]/g, theirName || 'they'));
   }
 
@@ -153,8 +161,8 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
 
   const built = buildStory(messages, flags, { name: theirName, platform: clean.platform, speakers: read.length > 0 || typed.some((m) => m.from !== 'unknown') });
   const claims = claimsIn(messages);
-  const aiSummary = cleanAi(out?.summary).replace(/\[name\]/g, theirName || 'they');
-  const aiQuestions = (out?.questions_to_ask ?? []).map((q) => cleanAi(q, 200)).filter((q) => q.endsWith('?') && !q.includes('[') && !/video/i.test(q)).slice(0, 2);
+  const aiSummary = cleanAi(out?.summary, 600, said).replace(/\[name\]/g, theirName || 'they');
+  const aiQuestions = (out?.questions_to_ask ?? []).map((q) => cleanAi(q, 200, said)).filter((q) => q.endsWith('?') && !q.includes('[') && !/video/i.test(q)).slice(0, 2);
   const story = {
     summary: aiSummary.length > 40 ? aiSummary : built.summary,
     timeline: built.timeline,
@@ -163,10 +171,10 @@ export async function runCheck(input: CheckInput, analyzer: Analyzer | null, rea
     questions: aiQuestions.length === 2 ? [...aiQuestions, questions(flags, claims)[2]] : questions(flags, claims),
     reassuring: level === 'low' ? (out?.reassuring_points ?? []).flatMap((r) => {
       const quote = all.map((m) => findQuote(r.quote, m.text)).find(Boolean);
-      const point = cleanAi(r.point, 160);
+      const point = cleanAi(r.point, 160, said);
       return quote && point ? [{ point, quote }] : [];
     }).slice(0, 2) : [],
-    unknowns: (out?.unknowns ?? []).map((u) => cleanAi(u, 160)).filter((u) => u.length > 8).slice(0, 3),
+    unknowns: (out?.unknowns ?? []).map((u) => cleanAi(u, 160, said)).filter((u) => u.length > 8).slice(0, 3),
   };
 
   // Never let a rating that rests on the answers look as if the screenshot or chat produced it.

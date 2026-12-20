@@ -173,7 +173,7 @@ ${table(report.tuning)}
 Misses, false alarms and ordinary chats not shown Low:
 ${list(report.tuning)}
 
-## Fresh hold-out (written after the rules were frozen; never tuned against)
+## Set 3 (written later and used to find gaps)
 ${rate(report.fresh)}
 
 ${list(report.fresh)}

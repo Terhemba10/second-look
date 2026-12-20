@@ -26,10 +26,10 @@ const AMOUNT = /(?:£|\$|€)\s?\d(?:[\d,.]*\d)?|\b\d(?:[\d,.]*\d)? ?(?:pounds|d
 const METHOD = /\b(gift ?cards?|bitcoin|usdt|bank transfer|wire transfer|western union|moneygram|paypal|cash ?app|cash)\b/gi;
 
 type Timed = Message & { time?: string };
-interface Unit { text: string; from: Message['from']; time?: string }
+interface Unit { text: string; from: Message['from']; day?: string }
 /** Messages cut into sentences, so that order can be told even when lines ran together. */
 const sentences = (messages: Timed[]): Unit[] =>
-  messages.flatMap((m) => m.text.split(/(?<=[.?!])\s+/).filter(Boolean).map((text) => ({ text, from: m.from, time: m.time })));
+  messages.flatMap((m) => m.text.split(/(?<=[.?!])\s+/).filter(Boolean).map((text) => ({ text, from: m.from, day: m.day })));
 
 const theirsIn = (messages: Message[]) => messages.filter((m) => m.from !== 'me');
 
@@ -56,15 +56,15 @@ export function buildStory(messages: Timed[], flags: FlagHit[], opts: { name?: s
     const key = norm(f.phrases[0] ?? quote);
     let index = units.findIndex((u) => u.from !== 'me' && norm(u.text).includes(key));
     if (index < 0) index = units.findIndex((u) => u.from !== 'me' && norm(u.text).length > 8 && norm(quote).includes(norm(u.text)));
-    return [{ id: f.id, index: index < 0 ? units.length : index, quote, time: units[index]?.time }];
+    return [{ id: f.id, index: index < 0 ? units.length : index, quote, day: units[index]?.day }];
   }).sort((a, b) => a.index - b.index);
 
   const opening = units.find((u) => u.from !== 'me' && norm(u.text).length > 3);
   const steps: TimelineStep[] = [];
-  if (opening && events.length && events[0].index > 0) steps.push({ when: opening.time || '', what: 'the chat starts', quote: short(opening.text, 90) });
-  for (const e of events) if (!steps.some((s) => s.quote === e.quote)) steps.push({ when: e.time || '', what: EVENT[e.id], quote: e.quote });
+  if (opening && events.length && events[0].index > 0) steps.push({ when: opening.day || '', what: 'the chat starts', quote: short(opening.text, 90) });
+  for (const e of events) if (!steps.some((s) => s.quote === e.quote)) steps.push({ when: e.day || '', what: EVENT[e.id], quote: e.quote });
   const picked = steps.length > 5 ? [...steps.slice(0, 4), steps[steps.length - 1]] : steps;
-  const timeline = picked.length >= 3 ? picked.map((s, i) => ({ ...s, when: s.when || `Step ${i + 1}` })) : [];
+  const timeline = picked.length >= 3 ? picked.map((s) => ({ ...s, when: s.when || 'time unknown' })) : [];
 
   if (!flags.some((f) => f.quotes.length) && words < 15) {
     const summary = theirs.length

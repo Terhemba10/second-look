@@ -1,4 +1,4 @@
-// What the AI adds on the unseen set: the scams the rules missed, and some ordinary chats to catch
+// What the AI adds on set 3: the scams the rules missed, and some ordinary chats to catch
 // false alarms. Real Gemini calls, fictional data.   npx tsx tests/campaign/fresh-ai.ts
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,7 +31,7 @@ for (const c of [...missed, ...ordinary]) {
 const scamRows = rows.filter((r) => r.expect !== 'ok');
 const okRows = rows.filter((r) => r.expect === 'ok');
 const caught = scamRows.filter((r) => warned(r.level)).length;
-const report = `# Unseen set with the AI (real calls, fictional data)
+const report = `# Set 3 with the AI (real calls, fictional data)
 
 Real requests sent: ${requests}. Checks the AI did not answer: ${rows.filter((r) => !r.ai).length}.
 The rules alone warned on ${scams.length - missed.length} of ${scams.length} scams. The AI then warned on ${caught} of the other ${missed.length}.

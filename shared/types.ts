@@ -12,6 +12,8 @@ export interface Message {
   from: 'them' | 'me' | 'unknown';
   name?: string;
   text: string;
+  /** The day line above it in the chat (“Day 3”, “Monday”, a date), when there is one. */
+  day?: string;
 }
 
 export interface About {

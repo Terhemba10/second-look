@@ -18,9 +18,9 @@ const scams = rows.filter((r) => r.c.expect !== 'ok');
 const ok = rows.filter((r) => r.c.expect === 'ok');
 const flagged = scams.filter((r) => r.shown === 'stop' || r.shown === 'caution');
 const count = (list: typeof rows, level: string) => list.filter((r) => r.shown === level).length;
-const report = `# Third set: rules only, intake answers filled in
+const report = `# Set 4 (third.txt): rules only, intake answers filled in
 
-Written after the rules were frozen (commit 206fa36). Written by the rules' own author, so not independent.
+Set 4: written after the met-online rule (commit 206fa36), by the rules' own author, so not independent. The rules were adjusted once after its first run, so it is no longer unseen.
 The first run showed 3 of these scams as Low concern; the Low concern cap was then widened (cash apps, "3k", reading something back).
 That changes only Low into Partial check. No detection rule was changed, so the flagged count is the same as the first run.
 

@@ -14,17 +14,17 @@ Rollback point: deployment `secondlookapp-kpdvshihy` (commit 20ae5cb). The class
 
 | Set | Scams Stop or Caution | Ordinary at Stop | Independent? |
 |---|---|---|---|
-| Tuning | 88/88 | 0/51 | no, rules were written on it |
-| First hold-out | 18/18 | 0/9 | no, read before |
-| Second set (old "fresh") | 9/22 | 0/22 | no longer: w16 and w19 were re-checked by name |
-| **Third set, answers filled in** | **21/34 (61.8%)** | 0/32, Caution 0/32 | written after the rules froze, by the same author |
+| Set 1 (used to write the rules) | 88/88 | 0/51 | no |
+| Set 2 (hold-out) | 18/18 | 0/9 | no, already read |
+| Set 3 (written later, used to find gaps) | 9/22 | 0/22 | no |
+| **Set 4, answers filled in** | **21/34 (61.8%)** | 0/32, Caution 0/32 | no longer: written after the met-online rule, rules adjusted once after its first run; same author |
 | Drawn screenshots | 62/62 | 0/31 | no |
 
-Third-set details: `tests/campaign/last-third.md`. Its ordinary chats ask for little, so its false-alarm figure is kinder than real life.
+Set 4 details: `tests/campaign/last-third.md`. Its ordinary chats ask for little, so its false-alarm figure is kinder than real life.
 
 ## Open
 
-- **The 95% target is missed, and this is now live.** Rules alone flag 21/34 (61.8%) of the third set and 9/22 of the second. It matters most in the UK, the EU and Switzerland, where the AI is not offered.
+- **The 95% target is missed, and this is now live.** Rules alone flag 21/34 (61.8%) of set 4 and 9/22 of set 3. It matters most in the UK, the EU and Switzerland, where the AI is not offered.
 - **Classifier option, off** (`tests/campaign/last-classifier.md`): rules or classifier flags 28/34 (82.4%), 0/32 ordinary, 6 KB gzipped. Needs approval, and real chats, before shipping.
 - A bigger option is an in-browser sentence model (tens of MB). It needs a download approved first and has not been measured.
 - **To check by hand:** the sign-in code arrives and signs in; deleting a signed-in account; the AI button through consent on a day with checks left; a real screenshot on a real phone (`test-fixtures-private/` was empty).

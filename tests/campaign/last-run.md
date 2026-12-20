@@ -112,7 +112,7 @@ Misses, false alarms and ordinary chats not shown Low:
 - b21 (ordinary): expected ok, got partial (low)
 - b22 (ordinary): expected ok, got partial (low)
 
-## Fresh hold-out (written after the rules were frozen; never tuned against)
+## Set 3 (written later and used to find gaps)
 Scams shown Stop or Caution: 9/22 (40.9%). Scams meeting their exact target: 7/22.
 Ordinary chats given Stop: 0/22 (0.0%). Ordinary chats shown Low concern: 0/22.
 

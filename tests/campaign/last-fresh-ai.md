@@ -1,4 +1,4 @@
-# Unseen set with the AI (real calls, fictional data)
+# Set 3 with the AI (real calls, fictional data)
 
 Real requests sent: 23. Checks the AI did not answer: 0.
 The rules alone warned on 9 of 22 scams. The AI then warned on 13 of the other 13.

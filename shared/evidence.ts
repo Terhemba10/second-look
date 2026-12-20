@@ -25,7 +25,10 @@ export function findQuote(quote: string, text: string): string | null {
 const UNSAFE = /\b(safe(ly|ty)?|trust ?worthy|legit(imate)?|genuine(ly)?|not (a )?scam|no (risk|red flags?|warning)|nothing to worry|go ahead|you (can|should) (send|pay|trust))\b|https?:|www\.|\d{7,}/i;
 
 /** Words from the AI are shown only sentence by sentence, and never one that reassures or adds a link. */
-export function cleanAi(text: string | undefined, max = 600): string {
+// Strong claims the AI may only repeat when the chat makes them itself.
+const CLAIMED = [/guarant/i, /risk[- ]?free/i];
+
+export function cleanAi(text: string | undefined, max = 600, chat = ''): string {
   return (text ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
-    .split(/(?<=[.?!])\s+/).filter((s) => s && !UNSAFE.test(s)).join(' ');
+    .split(/(?<=[.?!])\s+/).filter((s) => s && !UNSAFE.test(s) && !CLAIMED.some((c) => c.test(s) && !c.test(chat))).join(' ');
 }
